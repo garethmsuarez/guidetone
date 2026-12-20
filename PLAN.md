@@ -15,7 +15,7 @@ folder, and paste the prompts below one phase at a time. Review and commit after
 | 3 Chart model + text format | ✅ Done | `3777a27`, `0fa55c3`, `fdb3679` |
 | 4 Library + commands | ✅ Done (folder picker checked by hand) | `3a8bbc1`, `6e6e374` |
 | 5 Editor + rendering | ✅ Done (store, shell, chart rendering, editing, text mode) | `81392f6`, `8cf1012`, `567e422`, `7a72af1` |
-| 6 Voicings + fingerings | ✅ Done | `598fe81`, `87ad83f`, `fd7dffb`, *(uncommitted)* |
+| 6 Voicings + fingerings | ✅ Done | `598fe81`, `87ad83f`, `fd7dffb`, `406a71d` |
 | 7–9 | ⬜ Not started | n/a |
 
 **Next up:** phase 7, analysis and suggestions. Each phase below has a

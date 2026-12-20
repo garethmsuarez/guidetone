@@ -24,3 +24,7 @@ just bindings   # regenerate app/src/generated/bindings.ts from Rust types (taur
 
 `app/src/generated/bindings.ts` is generated: never edit it by hand. Commit it after `just bindings`;
 CI fails if it is stale.
+
+## License
+
+[MIT](LICENSE)

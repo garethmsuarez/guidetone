@@ -3,6 +3,7 @@ name = "guidetone-chart-io"
 description = "Import/export: iReal Pro, ChordPro, MusicXML."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 rust-version.workspace = true
 authors.workspace = true
 publish.workspace = true

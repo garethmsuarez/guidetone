@@ -3,6 +3,7 @@ name = "guidetone-app"
 description = "Guidetone desktop shell: thin Tauri commands over the guidetone crates."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 rust-version.workspace = true
 authors.workspace = true
 publish.workspace = true

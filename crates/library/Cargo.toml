@@ -3,6 +3,7 @@ name = "guidetone-library"
 description = "Song library: file scanning, SQLite index, file watching, atomic save."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 rust-version.workspace = true
 authors.workspace = true
 publish.workspace = true
