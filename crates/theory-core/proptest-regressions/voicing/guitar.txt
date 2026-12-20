@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc c7a1b31ed1adfc8b1de43453675a7b0e7f4d8cd73a3228300648bd99a620c877 # shrinks to input = "Cdim13", options = GuitarOptions { tuning: [40, 45, 50, 55, 59, 64], capo: 0, max_span: 3, max_fret: 15, min_strings: 3, required: [Third, Seventh, Colour], max_tensions: 1, position: 3, limit: 64 }
+cc 439236c7761477f34148bddc0a3515171a487eff9d347c335826aa84018f7226 # shrinks to input = "CΔ(b9,#11)(#9 b13)/Bb", options = GuitarOptions { tuning: [40, 45, 50, 55, 59, 64], capo: 0, max_span: 3, max_fret: 15, min_strings: 3, required: [Third, Seventh, Colour], max_tensions: 1, position: 3, limit: 64 }

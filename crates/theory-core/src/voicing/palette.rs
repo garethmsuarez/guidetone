@@ -13,7 +13,7 @@
 //!
 //! Tensions are never added next to the written tone they would contradict.
 
-use crate::chord::{ChordSymbol, Quality, Sus};
+use crate::chord::{ChordSymbol, Extension, Quality, Sus};
 use crate::interval::Interval;
 use crate::pitch::{Letter, NoteName};
 
@@ -36,6 +36,11 @@ pub struct Palette {
     pub tones: Vec<Interval>,
     /// Tones the chord allows beyond `tones`.
     pub tensions: Vec<Interval>,
+    /// The tones the symbol spells out beyond its basic chord, which give it its name:
+    /// written alterations, the 9 of a `9` or `6/9`, the 13 of a `13`, `add` tones.
+    pub colour: Vec<Interval>,
+    /// `alt`: any one of its altered tensions colours it (four notes can't hold all).
+    pub alt: bool,
     /// The slash bass, as an interval above the root.
     pub bass: Option<Interval>,
     pub dominant: bool,
@@ -112,11 +117,31 @@ impl Palette {
             allow(i(11, 0), &mut tensions);
         }
 
+        let mut colour: Vec<Interval> = chord
+            .alterations
+            .iter()
+            .map(|a| a.interval())
+            .chain(chord.added.iter().copied())
+            .filter(|t| tones.contains(t))
+            .collect();
+        let named = match chord.extension {
+            Some(Extension::Nine | Extension::SixNine) => Some(i(9, 0)),
+            Some(Extension::Thirteen) => Some(i(13, 0)),
+            _ => None,
+        };
+        if let Some(t) =
+            named.filter(|t| tones.contains(t) && !colour.iter().any(|c| c.number() == t.number()))
+        {
+            colour.push(t);
+        }
+
         Self {
             root: chord.root,
             third,
             fifth,
             seventh,
+            colour,
+            alt: chord.alt,
             tones,
             tensions,
             bass: chord.bass.map(|b| interval_between(chord.root, b)),
@@ -219,6 +244,12 @@ mod tests {
         assert_eq!(names(&palette("Cm6").tensions), ["9", "11"]);
         assert_eq!(names(&palette("Cø7").tensions), ["11"]);
         assert_eq!(names(&palette("Cm7b5").tensions), ["11"]);
+        assert_eq!(names(&palette("Bb13").colour), ["13"]);
+        assert_eq!(names(&palette("C9").colour), ["9"]);
+        assert_eq!(names(&palette("C7b9#11").colour), ["b9", "#11"]);
+        assert_eq!(names(&palette("C13b9").colour), ["b9", "13"]);
+        assert_eq!(names(&palette("Cadd9").colour), ["9"]);
+        assert!(palette("C7").colour.is_empty() && palette("C7alt").alt);
         assert_eq!(palette("C").tensions, []);
         assert_eq!(palette("Cdim7").tensions, []);
         assert!(!palette("Cm7").dominant);

@@ -15,10 +15,10 @@ folder, and paste the prompts below one phase at a time. Review and commit after
 | 3 Chart model + text format | ✅ Done | `3777a27`, `0fa55c3`, `fdb3679` |
 | 4 Library + commands | ✅ Done (folder picker checked by hand) | `3a8bbc1`, `6e6e374` |
 | 5 Editor + rendering | ✅ Done (store, shell, chart rendering, editing, text mode) | `81392f6`, `8cf1012`, `567e422`, `7a72af1` |
-| 6 Voicings + fingerings | 🟡 Step 1 of 4 done (piano voicings) | *(uncommitted)* |
+| 6 Voicings + fingerings | 🟡 Steps 1–2 of 4 done (piano voicings, guitar fingerings) | `598fe81`, *(uncommitted)* |
 | 7–9 | ⬜ Not started | n/a |
 
-**Next up:** phase 6, step 2: guitar fingering search. Each phase below has a
+**Next up:** phase 6, step 3: the `voicings` command and the diagram panel. Each phase below has a
 **Status** note listing what's done, what differs from the prompt, and what's missing.
 
 ### Decisions made along the way
@@ -402,7 +402,7 @@ Not planned yet:
 **Done when:** every fixture chord shows at least one playable guitar fingering and piano
 voicing; proptests assert required tones and span limits.
 
-**Status: 🟡 In progress, step 1 of 4 done.**
+**Status: 🟡 In progress, steps 1–2 of 4 done.**
 
 Steps:
 1. Piano voicings in `theory-core`.
@@ -445,6 +445,39 @@ Step 1, piano voicings (`crates/theory-core/src/voicing/`):
     guide tones present, bass lowest, never empty.
   - Every fixture chord has a piano voicing (`chart-model/tests/fixtures.rs`).
 - Note: tensions are spelled by interval (`#9` of A is B#), per the theory-core rules.
+
+Step 2, guitar fingerings (`crates/theory-core/src/voicing/guitar.rs`):
+- **Search:** every window of `max_span` frets up the neck (default 4, up to fret 15);
+  each string muted, open, or one allowed tone in the window. Pruned on the way (too
+  many tensions, too few strings left, a second inner mute). Under 10 ms per chord in
+  release.
+- **Options:** tuning (default standard), capo (frets count from it), span, highest
+  fret, fewest strings (3), required roles, most tensions (1), target position (3),
+  result limit (64).
+- **Kept when:**
+  - The required roles are present. The default is 3rd, 7th and a new `Colour` role:
+    the tones the symbol spells out (written alterations, the 9 of `9` and `6/9`, the
+    13 of `13`, `add` tones). All of them when one or two, any two of more; for `alt`,
+    any altered tension. Roles compare by pitch (`Cdim13`'s 13 is its bb7).
+  - The lowest note is the slash bass, else the root, 3rd, 5th or 7th.
+  - At most one inner muted string.
+  - At most four fingers, where an index barre counts as one (nothing open or muted
+    under it).
+- **Fingering output:** frets per string, fingers (1–4), barre, sounding notes with
+  their tones and names, and the position (lowest fret) for drawing a chord box.
+- **Ranking**, tuned by printing real progressions:
+  - Distance from the target position, plus a cost for: strings other than 4, a
+    non-root bass (5), tensions (2), doubled notes (1), minor and major seconds
+    between neighbours (3 and 1), and an inner mute (2).
+  - With a previous chord, voice-leading distance is added and position counts half.
+  - The Autumn Leaves chain comes out as root-position shapes moving a step or two.
+- **Tests:**
+  - Unit tests: standard shapes (3x343x, x3545x, x5756x, x2323x, x32000), the F barre
+    with fingers, slash bass, colour tones, capo and drop D, voice leading.
+  - A proptest over random symbols and options (capo, span, tuning): span, frets,
+    string count, roles, allowed tones, bass, tensions, fingers. 128 cases by default;
+    `PROPTEST_CASES` raises it.
+  - Every fixture chord has a guitar fingering.
 
 ---
 

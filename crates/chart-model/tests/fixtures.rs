@@ -177,8 +177,10 @@ fn applying_a_songs_own_text_changes_nothing() {
 }
 
 #[test]
-fn every_fixture_chord_has_a_piano_voicing() {
-    use guidetone_theory_core::{ChordSymbol, PianoOptions, piano_voicings};
+fn every_fixture_chord_has_a_piano_voicing_and_a_guitar_fingering() {
+    use guidetone_theory_core::{
+        ChordSymbol, GuitarOptions, PianoOptions, guitar_fingerings, piano_voicings,
+    };
     for (name, json, _) in fixtures() {
         let song = Song::from_json(&json).unwrap();
         for chord in song.chord_events() {
@@ -187,6 +189,12 @@ fn every_fixture_chord_has_a_piano_voicing() {
             assert!(
                 !voicings.is_empty(),
                 "{name}: no piano voicing for {}",
+                chord.symbol
+            );
+            let fingerings = guitar_fingerings(&symbol, &GuitarOptions::default(), None);
+            assert!(
+                !fingerings.is_empty(),
+                "{name}: no guitar fingering for {}",
                 chord.symbol
             );
         }

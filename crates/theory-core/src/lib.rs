@@ -13,6 +13,9 @@ mod test_support;
 pub use chord::{ChordParts, ChordSymbol, ParseError, ParseErrorKind};
 pub use interval::Interval;
 pub use pitch::{Letter, NoteName, PitchClass, PitchClassSet};
+pub use voicing::guitar::{
+    Barre, GuitarFingering, GuitarOptions, Role, STANDARD_TUNING, guitar_fingerings,
+};
 pub use voicing::piano::{PianoOptions, PianoTemplate, PianoVoicing, piano_voicings};
 
 /// Version of this crate, from `Cargo.toml`.
