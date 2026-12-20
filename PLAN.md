@@ -13,12 +13,15 @@ folder, and paste the prompts below one phase at a time. Review and commit after
 | 1 Scaffold | ✅ Done; CI not yet run (no git remote) | `8ca0a81` |
 | 2 Chord parsing | ✅ Done; gap: no `cargo doc` examples | `13326ce` |
 | 3 Chart model + text format | ✅ Done | `3777a27`, `0fa55c3`, `fdb3679` |
-| 4 Library + commands | ✅ Done; manual folder-picker check pending | `3a8bbc1`, *(uncommitted)* |
-| 5–9 | ⬜ Not started | n/a |
+| 4 Library + commands | ✅ Done (folder picker checked by hand) | `3a8bbc1`, `6e6e374` |
+| 5 Editor + rendering | 🟡 Step 1 of 4 done (store, undo/redo, shell) | *(uncommitted)* |
+| 6–9 | ⬜ Not started | n/a |
 
-**Next up:** phase 5 (editor UI and chart rendering). Before that, try phase 4's "done
-when" by hand: `just dev`, pick `fixtures/` (or a copy), search, and edit a file outside
-the app. Each phase below has a **Status** note listing what's done, what differs
+**Next up:** phase 5, step 2: the SVG chart renderer. Phase 5 runs in four steps:
+1. Store and app shell.
+2. Chart rendering.
+3. Bar, section and form editing.
+4. Text mode. Each phase below has a **Status** note listing what's done, what differs
 from the prompt, and what's missing.
 
 ### Decisions made along the way
@@ -213,7 +216,7 @@ Differences:
 **Done when:** I can pick a folder, see fixtures listed, search by title/key/tag, and edits
 saved externally show up without restarting.
 
-**Status: ✅ Done (`3a8bbc1`, plus the session 2 change, not yet committed).** The
+**Status: ✅ Done (`3a8bbc1`, `6e6e374`).** The
 automated parts of "done when" pass. The folder picker itself has not been clicked through
 yet; try it with `just dev`.
 
@@ -272,7 +275,38 @@ Differences:
 
 **Done when:** I can create, edit, and save a full tune without touching JSON.
 
-**Status: ⬜ Not started.**
+**Status: 🟡 In progress, step 1 of 4 done.**
+
+Step 1, store and app shell:
+- **Store:** Zustand + Immer in `app/src/document/store.ts`. Each edit keeps its forward
+  and inverse patches.
+  - Undo and redo: Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z (Ctrl+Y also redoes). Inside text
+    fields these are left to the browser.
+  - Typing in one field coalesces into a single undo step.
+  - Dirty means the history position differs from the saved one, so undoing back to the
+    save clears the dot.
+- **Actions:** `app/src/document/actions.ts` handles IPC: open, save (Cmd/Ctrl+S), new
+  and delete. Before replacing or closing a song with unsaved changes it asks Save, Don't
+  Save or Cancel. This covers opening another song, creating one, changing folder and
+  closing the window.
+- **Library sidebar:** folder, new song, search, key and tag filters, the song list, and
+  setlists with their songs resolved by id. Missing songs are flagged.
+- **Editor shell:** toolbar (undo, redo, save, delete), a dirty dot, save warnings and
+  errors listed with their paths, a metadata panel (title, composer, key, style, time,
+  tempo, tags), and a form summary that the chart view will replace.
+- **Permissions:** `core:window:allow-destroy` (close guard) and `dialog:allow-message`.
+
+Steps 2–4:
+- **Step 2, chart rendering:** `parse_chord` command, pure `layoutChart(song)`, SVG
+  view with jazz typography.
+- **Step 3, editing:** inline bar editing with live validation; sections, bars and form.
+- **Step 4, text mode:** Rust converts both ways and keeps chord ids where the structure
+  matches.
+
+Not planned yet:
+- Reloading the open song when its file changes outside the app.
+- Renaming the file when the title changes.
+- Creating or editing setlists in the UI.
 
 ---
 

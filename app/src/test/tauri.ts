@@ -13,6 +13,7 @@ const listeners = new Map<string, Set<Listener>>();
 // Use from a test file with:
 //   vi.mock("@tauri-apps/api/core", async () => ({ invoke: (await import("./test/tauri")).tauri.invoke }));
 //   vi.mock("@tauri-apps/api/event", async () => ({ listen: (await import("./test/tauri")).tauri.listen }));
+//   vi.mock("@tauri-apps/api/window", async () => (await import("./test/tauri")).windowModule);
 export const tauri = {
   handlers,
   listeners,
@@ -63,3 +64,10 @@ export function resetTauri() {
   tauri.invoke.mockClear();
   tauri.listen.mockClear();
 }
+
+/** Stand-in for `@tauri-apps/api/window`: closing is never requested in tests. */
+export const windowModule = {
+  getCurrentWindow: () => ({
+    onCloseRequested: () => Promise.resolve(() => undefined),
+  }),
+};
