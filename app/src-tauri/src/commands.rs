@@ -3,7 +3,9 @@
 
 use std::path::PathBuf;
 
-use guidetone_chart_model::{Issue, Setlist, Song};
+use guidetone_chart_model::{
+    BarCell, BarChord, Issue, Setlist, Song, TimeSignature, format_bar_cell, parse_bar_cell,
+};
 use guidetone_library::{Facets, SetlistFile, SongFilters, SongSummary};
 use guidetone_theory_core::{ChordParts, ChordSymbol};
 use serde::Serialize;
@@ -182,4 +184,35 @@ pub fn parse_chord(symbol: String) -> ParsedChord {
 #[tauri::command]
 pub fn parse_chords(symbols: Vec<String>) -> Vec<ParsedChord> {
     symbols.iter().map(|s| parse(s)).collect()
+}
+
+/// One bar of typed chart text, read with the text format's rules.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum ParsedBar {
+    Ok { cell: BarCell },
+    Error { message: String },
+}
+
+fn time_signature(text: &str) -> Result<TimeSignature, String> {
+    text.parse().map_err(|e| format!("time signature: {e}"))
+}
+
+/// Reads one bar as typed in the editor (`Cm7 F7`, `Cm7(3) F7(1)`, `%`) in the song's
+/// time signature. Problems are an expected answer while typing, not a command error.
+#[tauri::command]
+pub fn parse_bar(text: String, time_signature: String) -> ParsedBar {
+    let result = self::time_signature(&time_signature)
+        .and_then(|time| parse_bar_cell(&text, time).map_err(|e| e.to_string()));
+    match result {
+        Ok(cell) => ParsedBar::Ok { cell },
+        Err(message) => ParsedBar::Error { message },
+    }
+}
+
+/// The text the editor shows for a bar's chords (beats only when not an even split).
+#[tauri::command]
+pub fn format_bar(chords: Vec<BarChord>, time_signature: String) -> Result<String, CommandError> {
+    let time = self::time_signature(&time_signature).map_err(CommandError::failed)?;
+    format_bar_cell(&chords, time).map_err(CommandError::failed)
 }

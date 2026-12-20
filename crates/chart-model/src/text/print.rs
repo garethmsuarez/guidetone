@@ -2,6 +2,7 @@
 
 use std::fmt::Write as _;
 
+use super::cell::format_chords;
 use super::parse::is_section_key;
 use super::{BARS_PER_LINE, ChartPrintError};
 use crate::song::{Bar, Song};
@@ -150,48 +151,11 @@ fn print_bars(
 }
 
 fn bar_cell(bar: &Bar, path: &str, time: TimeSignature) -> Result<String, ChartPrintError> {
-    let n = u32::try_from(bar.chords.len()).unwrap_or(u32::MAX);
-    let even = bar.chords.first().is_some_and(|first| {
-        bar.chords.iter().all(|c| c.beats == first.beats)
-            && first.beats.checked_mul(n) == Some(time.beats)
-    });
-    let mut tokens = Vec::with_capacity(bar.chords.len());
-    for (i, chord) in bar.chords.iter().enumerate() {
-        let path = format!("{path}.chords[{i}]");
-        let symbol = &chord.symbol;
-        if symbol.is_empty()
-            || symbol == "%"
-            || symbol.contains(|c: char| c.is_whitespace() || c == '|')
-        {
-            return Err(fail(
-                &path,
-                format!("chord symbol {symbol:?} can't be written in a bar"),
-            ));
-        }
-        if ends_with_beats(symbol) {
-            return Err(fail(
-                &path,
-                format!("chord symbol {symbol:?} would be read as a beat count"),
-            ));
-        }
-        if chord.beats == 0 {
-            return Err(fail(&path, "a chord with 0 beats can't be written"));
-        }
-        tokens.push(if even {
-            symbol.clone()
-        } else {
-            format!("{symbol}({})", chord.beats)
-        });
-    }
-    Ok(tokens.join(" "))
-}
-
-/// True for symbols like `C(9)` whose trailing `(digits)` the parser would take as beats.
-fn ends_with_beats(symbol: &str) -> bool {
-    symbol
-        .strip_suffix(')')
-        .and_then(|s| s.rfind('(').map(|open| &s[open + 1..]))
-        .is_some_and(|digits| !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()))
+    format_chords(
+        bar.chords.iter().map(|c| (c.symbol.as_str(), c.beats)),
+        time,
+    )
+    .map_err(|(i, message)| fail(&format!("{path}.chords[{i}]"), message))
 }
 
 fn same_chords(a: &Bar, b: &Bar) -> bool {

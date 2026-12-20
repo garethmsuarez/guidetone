@@ -8,6 +8,8 @@
 // types, but they ride along on the objects and survive copy-on-write edits, so
 // saving keeps them.
 import type {
+  BarCell,
+  BarChord,
   Bar_Serialize,
   ChordEvent,
   ChordId,
@@ -19,6 +21,8 @@ import type {
   LibraryChanged,
   LibraryInfo,
   Meta_Serialize,
+  ParsedBar,
+  ParsedChord_Serialize,
   Section_Serialize,
   SetlistEntry,
   SetlistFile_Serialize,
@@ -36,6 +40,10 @@ export type Section = Section_Serialize;
 export type Ending = Ending_Serialize;
 export type Bar = Bar_Serialize;
 export type { ChordEvent, ChordId, JsonValue };
+
+// Reading what the user types: one bar (`Cm7(3) F7`) and chord symbols.
+export type ParsedChord = ParsedChord_Serialize;
+export type { BarCell, BarChord, ParsedBar };
 
 // Validation.
 export type { Issue, Severity };

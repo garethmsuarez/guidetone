@@ -1,0 +1,155 @@
+import { produce } from "immer";
+import { describe, expect, it } from "vitest";
+import type { Song } from "../model";
+import {
+  addEnding,
+  addSection,
+  appendBar,
+  chordIds,
+  deleteBar,
+  insertBar,
+  moveBar,
+  newChordId,
+  nextSectionKey,
+  parseForm,
+  previousBar,
+  removeEnding,
+  removeSection,
+  renameSectionKey,
+  setBarChords,
+} from "./edits";
+import type { BarRef } from "../barRef";
+
+function song(): Song {
+  return {
+    schema_version: 1,
+    id: "s",
+    meta: { title: "T", composer: "", key: "", style: "", time_signature: "4/4", tags: [] },
+    form: ["A", "A", "B"],
+    sections: {
+      A: {
+        label: "A",
+        bars: [
+          {
+            chords: [
+              { id: "aaaaaaa0", symbol: "Cm7", beats: 2 },
+              { id: "aaaaaaa1", symbol: "F7", beats: 2 },
+            ],
+          },
+          { chords: [{ id: "aaaaaaa2", symbol: "Bbmaj7", beats: 4 }] },
+        ],
+        endings: [{ bars: [{ chords: [{ id: "aaaaaaa3", symbol: "G7", beats: 4 }] }] }],
+      },
+      B: { label: "Bridge", bars: [{ chords: [] }], endings: [] },
+    },
+    voicing_overrides: { aaaaaaa1: { piano: "shell" }, aaaaaaa3: { piano: "drop2" } },
+  };
+}
+
+const A0: BarRef = { section: "A", ending: null, index: 0 };
+const symbols = (s: Song, ref: Omit<BarRef, "index">) =>
+  (ref.ending === null
+    ? s.sections[ref.section]?.bars
+    : s.sections[ref.section]?.endings[ref.ending]?.bars
+  )?.map((b) => b.chords.map((c) => c.symbol).join(" "));
+
+describe("song edits", () => {
+  it("makes well-formed, unique chord ids", () => {
+    const taken = new Set(["aaaaaaaa"]);
+    const ids = Array.from({ length: 200 }, () => newChordId(taken));
+    expect(ids.every((id) => /^[a-z0-9]{8}$/.test(id))).toBe(true);
+    expect(new Set(ids).size).toBe(200);
+  });
+
+  it("sets a bar's chords, keeping ids by position and dropping removed overrides", () => {
+    const next = produce(song(), (d) => {
+      setBarChords(d, A0, [{ symbol: "Cm9", beats: 4 }]);
+    });
+    expect(next.sections.A?.bars[0]?.chords).toEqual([{ id: "aaaaaaa0", symbol: "Cm9", beats: 4 }]);
+    expect(next.voicing_overrides).toEqual({ aaaaaaa3: { piano: "drop2" } });
+
+    const more = produce(next, (d) => {
+      setBarChords(d, A0, [
+        { symbol: "Cm9", beats: 2 },
+        { symbol: "F13", beats: 2 },
+      ]);
+    });
+    const [first, second] = more.sections.A?.bars[0]?.chords ?? [];
+    expect(first?.id).toBe("aaaaaaa0");
+    expect(second?.id).toMatch(/^[a-z0-9]{8}$/);
+    expect(
+      produce(more, (d) => {
+        setBarChords(d, A0, [
+          { symbol: "Cm9", beats: 2 },
+          { symbol: "F13", beats: 2 },
+        ]);
+      }),
+    ).toBe(more); // the same chords: no change at all
+    expect(chordIds(more).size).toBe(4); // aaaaaaa1 went in the first edit
+  });
+
+  it("inserts, appends, moves and deletes bars", () => {
+    let s = song();
+    s = produce(s, (d) => {
+      expect(insertBar(d, A0, "after")).toEqual({ ...A0, index: 1 });
+    });
+    expect(symbols(s, A0)).toEqual(["Cm7 F7", "", "Bbmaj7"]);
+    s = produce(s, (d) => {
+      expect(moveBar(d, { ...A0, index: 2 }, -1)).toEqual({ ...A0, index: 1 });
+      expect(moveBar(d, A0, -1)).toBeUndefined();
+    });
+    expect(symbols(s, A0)).toEqual(["Cm7 F7", "Bbmaj7", ""]);
+    s = produce(s, (d) => {
+      appendBar(d, { section: "A", ending: 0 });
+      deleteBar(d, A0);
+    });
+    expect(symbols(s, A0)).toEqual(["Bbmaj7", ""]);
+    expect(symbols(s, { section: "A", ending: 0 })).toEqual(["G7", ""]);
+    expect(s.voicing_overrides).toEqual({ aaaaaaa3: { piano: "drop2" } });
+  });
+
+  it("finds the bar % repeats, including across into an ending", () => {
+    const s = song();
+    expect(previousBar(s, { ...A0, index: 1 })?.chords[0]?.symbol).toBe("Cm7");
+    expect(previousBar(s, { section: "A", ending: 0, index: 0 })?.chords[0]?.symbol).toBe("Bbmaj7");
+    expect(previousBar(s, A0)).toBeUndefined();
+  });
+
+  it("adds, renames and removes sections, keeping the form in step", () => {
+    let s = song();
+    expect(nextSectionKey(s)).toBe("C");
+    s = produce(s, (d) => {
+      addSection(d, "C", "Coda");
+    });
+    expect(s.form).toEqual(["A", "A", "B", "C"]);
+    expect(s.sections.C?.bars).toHaveLength(4);
+
+    s = produce(s, (d) => {
+      renameSectionKey(d, "A", "A1");
+      renameSectionKey(d, "B", "C"); // taken: ignored
+      renameSectionKey(d, "B", "B 2"); // invalid: ignored
+    });
+    expect(s.form).toEqual(["A1", "A1", "B", "C"]);
+    expect(s.sections.A1?.label).toBe("A1");
+
+    s = produce(s, (d) => {
+      removeSection(d, "A1");
+    });
+    expect(s.form).toEqual(["B", "C"]);
+    expect(s.voicing_overrides).toEqual({});
+  });
+
+  it("adds and removes endings", () => {
+    const s = produce(song(), (d) => {
+      addEnding(d, "A");
+      removeEnding(d, "A", 0);
+    });
+    expect(s.sections.A?.endings).toEqual([{ bars: [{ chords: [] }] }]);
+    expect(s.voicing_overrides).toEqual({ aaaaaaa1: { piano: "shell" } });
+  });
+
+  it("parses a typed form", () => {
+    expect(parseForm(" A  A B ", song())).toEqual({ status: "ok", form: ["A", "A", "B"] });
+    expect(parseForm("A X Y X", song())).toEqual({ status: "error", unknown: ["X", "Y"] });
+  });
+});

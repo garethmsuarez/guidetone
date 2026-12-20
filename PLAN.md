@@ -14,10 +14,10 @@ folder, and paste the prompts below one phase at a time. Review and commit after
 | 2 Chord parsing | ✅ Done; gap: no `cargo doc` examples | `13326ce` |
 | 3 Chart model + text format | ✅ Done | `3777a27`, `0fa55c3`, `fdb3679` |
 | 4 Library + commands | ✅ Done (folder picker checked by hand) | `3a8bbc1`, `6e6e374` |
-| 5 Editor + rendering | 🟡 Steps 1–2 of 4 done (store, shell, chart rendering) | `81392f6`, *(uncommitted)* |
+| 5 Editor + rendering | 🟡 Steps 1–3 of 4 done (store, shell, chart rendering, editing) | `81392f6`, `8cf1012`, *(uncommitted)* |
 | 6–9 | ⬜ Not started | n/a |
 
-**Next up:** phase 5, step 3: editing bars, sections and form. Phase 5 runs in four steps:
+**Next up:** phase 5, step 4: text mode. Phase 5 runs in four steps:
 1. Store and app shell.
 2. Chart rendering.
 3. Bar, section and form editing.
@@ -275,7 +275,7 @@ Differences:
 
 **Done when:** I can create, edit, and save a full tune without touching JSON.
 
-**Status: 🟡 In progress, steps 1–2 of 4 done.**
+**Status: 🟡 In progress, steps 1–3 of 4 done.**
 
 Step 1, store and app shell:
 - **Store:** Zustand + Immer in `app/src/document/store.ts`. Each edit keeps its forward
@@ -324,7 +324,35 @@ Step 2, chart rendering:
   until they read correctly.
 
 Steps 3–4:
-- **Step 3, editing:** inline bar editing with live validation; sections, bars and form.
+Step 3, editing:
+- **Bar text in Rust:** the text format's bar-cell rules moved into
+  `chart-model/src/text/cell.rs` (`parse_bar_cell`, `format_bar_cell`), shared by the
+  whole-chart parser and printer. New commands `parse_bar` and `format_bar` give the
+  editor exactly the same rules as text files.
+- **Edits** (`app/src/document/edits.ts`): pure Immer recipes, each one undo step:
+  - set a bar's chords (ids kept by position; an unchanged bar is no edit);
+  - insert, append, move and delete bars;
+  - add, rename and remove sections; add and remove endings; set the form.
+  - Removing chords drops their voicing overrides.
+  - New chord ids: 8 chars of `[a-z0-9]`, unique in the song, as in Rust.
+- **In the chart:**
+  - Click a bar (or focus it and press Enter) to type its chords in place.
+  - The input is checked live: bar errors (uneven split, bad beats) block saving the
+    bar; unreadable symbols warn and are kept as written.
+  - `%` copies the bar before.
+  - Enter or Tab saves and goes to the next bar, Shift+Tab to the previous one,
+    Escape cancels.
+  - The selected bar gets a toolbar: insert before or after, move left or right,
+    delete.
+- **Form and sections panel** beside the chart:
+  - The form as text (`A A B A`), refusing unknown sections.
+  - Per section: key (renaming updates the form), label, bar count, how often the
+    form plays it, add bar, add or remove endings, remove section.
+  - Add section (next free letter, 4 empty bars, appended to the form).
+- **Reordering sections** is done by editing the form: the chart draws sections in
+  the order the form first plays them.
+
+Step 4:
 - **Step 4, text mode:** Rust converts both ways and keeps chord ids where the structure
   matches.
 

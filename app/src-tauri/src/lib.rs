@@ -38,6 +38,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::save_setlist,
             commands::parse_chord,
             commands::parse_chords,
+            commands::parse_bar,
+            commands::format_bar,
         ])
         .events(collect_events![LibraryChanged])
 }
@@ -129,6 +131,34 @@ mod tests {
             parsed[1],
             commands::ParsedChord::Error { position: 0, .. }
         ));
+    }
+
+    #[test]
+    fn bars_parse_and_format_with_the_text_rules() {
+        assert!(matches!(
+            commands::parse_bar("Cm7(2) F7".into(), "3/4".into()),
+            commands::ParsedBar::Ok { .. }
+        ));
+        let commands::ParsedBar::Error { message } =
+            commands::parse_bar("A B C".into(), "4/4".into())
+        else {
+            panic!("uneven split must fail");
+        };
+        assert!(message.contains("evenly"), "{message}");
+        let chords = vec![
+            guidetone_chart_model::BarChord {
+                symbol: "Cm7".into(),
+                beats: 3,
+            },
+            guidetone_chart_model::BarChord {
+                symbol: "F7".into(),
+                beats: 1,
+            },
+        ];
+        assert_eq!(
+            commands::format_bar(chords, "4/4".into()).unwrap(),
+            "Cm7(3) F7(1)"
+        );
     }
 
     /// Regenerates the TS bindings; CI fails if the committed file is stale.

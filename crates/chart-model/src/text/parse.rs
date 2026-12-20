@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 
+use super::cell::{BarCell, parse_bar_cell};
 use super::{ChartParseError, ChartParseErrorKind as Kind};
 use crate::id::ChordId;
 use crate::song::{Bar, ChordEvent, Ending, Section, Song};
@@ -158,57 +159,24 @@ impl<F: FnMut() -> ChordId> Parser<F> {
     }
 
     fn bar(&mut self, key: &str, cell: &str) -> Result<Bar, Kind> {
-        let tokens: Vec<&str> = cell.split_whitespace().collect();
-        if tokens.contains(&"%") {
-            if tokens.len() > 1 {
-                return Err(Kind::RepeatWithChords);
+        let chords: Vec<(String, u32)> = match parse_bar_cell(cell, self.time)? {
+            BarCell::Repeat => {
+                let section = &self.song.sections[key];
+                // In an ending, the bar before the first bar is the last body bar.
+                let previous = section
+                    .endings
+                    .last()
+                    .and_then(|e| e.bars.last())
+                    .or_else(|| section.bars.last())
+                    .ok_or(Kind::RepeatWithoutPrevious)?;
+                previous
+                    .chords
+                    .iter()
+                    .map(|c| (c.symbol.clone(), c.beats))
+                    .collect()
             }
-            let section = &self.song.sections[key];
-            // In an ending, the bar before the first bar is the last body bar.
-            let previous = section
-                .endings
-                .last()
-                .and_then(|e| e.bars.last())
-                .or_else(|| section.bars.last())
-                .ok_or(Kind::RepeatWithoutPrevious)?;
-            let chords: Vec<(String, u32)> = previous
-                .chords
-                .iter()
-                .map(|c| (c.symbol.clone(), c.beats))
-                .collect();
-            return Ok(self.make_bar(chords));
-        }
-
-        let parsed = tokens
-            .iter()
-            .map(|t| split_beats(t))
-            .collect::<Result<Vec<_>, _>>()?;
-        let given: u32 = parsed.iter().filter_map(|&(_, b)| b).sum();
-        let unspecified = parsed.iter().filter(|(_, b)| b.is_none()).count();
-        let share = if unspecified == 0 {
-            0
-        } else {
-            let left = self
-                .time
-                .beats
-                .checked_sub(given)
-                .filter(|&l| l > 0)
-                .ok_or(Kind::NoBeatsLeft {
-                    beats: self.time.beats,
-                })?;
-            let n = u32::try_from(unspecified).unwrap_or(u32::MAX);
-            if left % n != 0 {
-                return Err(Kind::UnevenSplit {
-                    beats: left,
-                    chords: unspecified,
-                });
-            }
-            left / n
+            BarCell::Chords { chords } => chords.into_iter().map(|c| (c.symbol, c.beats)).collect(),
         };
-        let chords = parsed
-            .into_iter()
-            .map(|(symbol, beats)| (symbol.to_owned(), beats.unwrap_or(share)))
-            .collect();
         Ok(self.make_bar(chords))
     }
 
@@ -238,25 +206,8 @@ fn ending_start(line: &str) -> Option<(usize, &str)> {
     rest.starts_with('|').then_some((number, rest))
 }
 
-/// `Cm7(2)` → `("Cm7", Some(2))`; `C7(b9)` → `("C7(b9)", None)`.
-fn split_beats(token: &str) -> Result<(&str, Option<u32>), Kind> {
-    let bad = || Kind::BadBeats(token.to_owned());
-    let Some(open) = token.strip_suffix(')').and_then(|t| t.rfind('(')) else {
-        return Ok((token, None));
-    };
-    let digits = &token[open + 1..token.len() - 1];
-    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
-        return Ok((token, None));
-    }
-    let symbol = &token[..open];
-    let beats: u32 = digits.parse().map_err(|_| bad())?;
-    if symbol.is_empty() || beats == 0 {
-        return Err(bad());
-    }
-    Ok((symbol, Some(beats)))
-}
-
-pub(super) fn is_section_key(key: &str) -> bool {
+/// True for keys the text format can write: non-empty, no whitespace, `:`, `[` or `]`.
+pub fn is_section_key(key: &str) -> bool {
     !key.is_empty()
         && !key
             .chars()
@@ -265,6 +216,7 @@ pub(super) fn is_section_key(key: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::super::cell::split_beats;
     use super::*;
 
     #[test]

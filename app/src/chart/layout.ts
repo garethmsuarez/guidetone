@@ -6,11 +6,11 @@
 // are drawn as 1st/2nd-time brackets, each later ending starting under the first one.
 // Where the form goes on to a section other than the next one drawn, the section ends
 // with "→ A"; the final barline goes only where the form ends.
-import type { ParsedChord_Serialize } from "../generated/bindings";
-import type { Bar, Section, Song } from "../model";
+import type { BarRef } from "../barRef";
+import type { Bar, ParsedChord, Section, Song } from "../model";
 import { chordRuns, runsWidth, type ChordStyle, type Run } from "./typography";
 
-export type ParsedChord = ParsedChord_Serialize;
+export type { BarRef, ParsedChord };
 
 export interface LayoutOptions extends ChordStyle {
   /** Drawing width in px; the SVG scales to fit its container. */
@@ -23,14 +23,6 @@ export const DEFAULT_OPTIONS: LayoutOptions = {
   barsPerLine: 4,
   majorSeventh: "triangle",
 };
-
-/** Where a bar lives in the song. */
-export interface BarRef {
-  section: string;
-  /** Index into `endings`, or `null` for the section's own bars. */
-  ending: number | null;
-  index: number;
-}
 
 export type BarlineStyle =
   "single" | "section" | "final" | "repeat-start" | "repeat-end" | "repeat-both";

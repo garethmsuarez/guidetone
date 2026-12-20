@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { barKey, describeBar, sameBar, type BarRef } from "../barRef";
 import type { BarlineStyle, ChartLayout, LayoutItem } from "./layout";
 import { RAISED_SCALE, RAISED_SHIFT, type Run } from "./typography";
 
@@ -159,22 +161,77 @@ function Item({ item }: { item: LayoutItem }) {
       );
     }
     case "bar":
-      return null; // hit areas: used for editing in a later step
+      return null; // drawn by `BarTarget`, on top
   }
 }
 
+type BarItem = Extract<LayoutItem, { kind: "bar" }>;
+
+/** A bar's click and keyboard target, drawn over its chords. */
+function BarTarget({ item, onActivate }: { item: BarItem; onActivate: (ref: BarRef) => void }) {
+  return (
+    <rect
+      className="bar-hit"
+      x={item.x}
+      y={item.y}
+      width={item.width}
+      height={item.height}
+      role="button"
+      tabIndex={0}
+      aria-label={describeBar(item.bar)}
+      data-bar={barKey(item.bar)}
+      onClick={() => {
+        onActivate(item.bar);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onActivate(item.bar);
+        }
+      }}
+    />
+  );
+}
+
+interface Props {
+  layout: ChartLayout;
+  title: string;
+  /** The bar to highlight. */
+  selected?: BarRef | null;
+  /** Makes bars clickable and focusable. */
+  onActivateBar?: (ref: BarRef) => void;
+  /** Drawn last, on top (the bar editor). */
+  children?: ReactNode;
+}
+
 /** Draws a chart layout. Scales to the width of its container. */
-export function ChartSvg({ layout, title }: { layout: ChartLayout; title: string }) {
+export function ChartSvg({ layout, title, selected, onActivateBar, children }: Props) {
+  const bars = layout.items.filter((item): item is BarItem => item.kind === "bar");
+  const highlight = bars.find((b) => sameBar(b.bar, selected));
   return (
     <svg
       className="chart"
       viewBox={`0 0 ${String(layout.width)} ${String(layout.height)}`}
-      role="img"
+      role={onActivateBar ? "group" : "img"}
       aria-label={`Chord chart: ${title}`}
     >
+      {highlight && (
+        <rect
+          className="bar-selected"
+          x={highlight.x}
+          y={highlight.y}
+          width={highlight.width}
+          height={highlight.height}
+        />
+      )}
       {layout.items.map((item, i) => (
         <Item key={i} item={item} />
       ))}
+      {onActivateBar &&
+        bars.map((item) => (
+          <BarTarget key={barKey(item.bar)} item={item} onActivate={onActivateBar} />
+        ))}
+      {children}
     </svg>
   );
 }

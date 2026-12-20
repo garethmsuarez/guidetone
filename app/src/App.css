@@ -212,9 +212,33 @@ button.danger {
 /* Chart */
 .chart-options {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.25rem;
   font-size: 0.85rem;
   color: var(--muted);
+}
+
+.chart-options .hint {
+  margin: 0;
+}
+
+.bar-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.bar-tools .bar-name {
+  font-weight: 600;
+  color: CanvasText;
+  margin-right: 0.25rem;
+}
+
+.bar-tools button {
+  font-size: 0.85rem;
 }
 
 .chart-options label {
@@ -325,6 +349,170 @@ th {
 footer {
   margin-top: auto;
   color: var(--muted);
+}
+
+/* Editing in the chart */
+.chart .bar-hit {
+  fill: transparent;
+  stroke: none;
+  cursor: text;
+}
+
+.chart .bar-hit:hover {
+  fill: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.chart .bar-hit:focus-visible {
+  outline: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.chart .bar-selected {
+  fill: color-mix(in srgb, var(--accent) 12%, transparent);
+  stroke: none;
+}
+
+.chart foreignObject {
+  overflow: visible;
+}
+
+.bar-editor input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 48px;
+  font-size: 18px;
+  font-weight: 600;
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  background: var(--panel);
+  color: CanvasText;
+}
+
+.bar-editor input.error {
+  border-color: var(--error);
+}
+
+.bar-editor input.warning {
+  border-color: var(--warning);
+}
+
+.bar-message {
+  margin: 2px 0 0;
+  padding: 2px 6px;
+  font-size: 12px;
+  line-height: 1.3;
+  border-radius: 3px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  width: max-content;
+  max-width: 320px;
+}
+
+.bar-message.error {
+  color: var(--error);
+}
+
+.bar-message.warning {
+  color: var(--warning);
+}
+
+.bar-message.info {
+  color: var(--muted);
+}
+
+/* Form and sections */
+.editor-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (min-width: 1200px) {
+  .editor-body {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+  }
+}
+
+.structure {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem 0.75rem;
+  font-size: 0.9rem;
+}
+
+.structure h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.structure label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.structure input {
+  color: CanvasText;
+}
+
+.structure input[aria-invalid="true"] {
+  outline: 2px solid var(--error);
+}
+
+.structure .hint,
+.section-summary {
+  margin: 0.25rem 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.field-error {
+  margin: 0.25rem 0;
+  font-size: 0.8rem;
+  color: var(--error);
+}
+
+.sections {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+}
+
+.section-item {
+  border-top: 1px solid var(--line);
+  padding: 0.5rem 0;
+}
+
+.section-fields {
+  display: grid;
+  grid-template-columns: 4rem 1fr;
+  gap: 0.5rem;
+}
+
+.section-fields .field-error {
+  grid-column: 1 / -1;
+}
+
+.section-actions,
+.endings li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.section-actions button,
+.endings button {
+  font-size: 0.8rem;
+}
+
+.endings {
+  margin: 0.25rem 0;
+  padding-left: 1.25rem;
+  font-size: 0.85rem;
 }
 
 @media (prefers-color-scheme: dark) {

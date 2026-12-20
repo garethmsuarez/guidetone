@@ -41,6 +41,13 @@ export const commands = {
 	parseChord: (symbol: string, options?: InvokeOptions) => __TAURI_INVOKE<ParsedChord_Serialize>("parse_chord", { symbol }, options),
 	/** Parses many chord symbols at once (rendering a chart), in the same order. */
 	parseChords: (symbols: string[], options?: InvokeOptions) => __TAURI_INVOKE<ParsedChord_Serialize[]>("parse_chords", { symbols }, options),
+	/**
+	 * Reads one bar as typed in the editor (`Cm7 F7`, `Cm7(3) F7(1)`, `%`) in the song's
+	 * time signature. Problems are an expected answer while typing, not a command error.
+	 */
+	parseBar: (text: string, timeSignature: string, options?: InvokeOptions) => __TAURI_INVOKE<ParsedBar>("parse_bar", { text, timeSignature }, options),
+	/** The text the editor shows for a bar's chords (beats only when not an even split). */
+	formatBar: (chords: BarChord[], timeSignature: string, options?: InvokeOptions) => typedError<string, CommandError>(__TAURI_INVOKE("format_bar", { chords, timeSignature }, options)),
 };
 
 /** Events */
@@ -86,6 +93,19 @@ export const tauriEvents = {
 
 /* Types */
 export type Bar = Bar_Serialize | Bar_Deserialize;
+
+/**  What a bar cell says. */
+export type BarCell = 
+/**  `%`: play the previous bar again. */
+{ kind: "repeat" } | 
+/**  These chords, beats resolved (an empty list is a bar with no chord written). */
+{ kind: "chords"; chords: BarChord[] };
+
+/**  A chord in a bar cell: its symbol as written and how many beats it lasts. */
+export type BarChord = {
+	symbol: string,
+	beats: number,
+};
 
 export type Bar_Deserialize = {
 	/**  Empty means a bar with no chord written (e.g. a sketch, or N.C.). */
@@ -285,6 +305,9 @@ export type NewSong_Serialize = {
 	path: string,
 	song: Song_Serialize,
 };
+
+/**  One bar of typed chart text, read with the text format's rules. */
+export type ParsedBar = { status: "ok"; cell: BarCell } | { status: "error"; message: string };
 
 /**
  *  A chord symbol, parsed. Failing to parse is an expected answer, not a command error:

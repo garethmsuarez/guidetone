@@ -2,6 +2,7 @@ import { useDocument, isDirty } from "../document/store";
 import { ChartView } from "../chart/ChartView";
 import type { Issue } from "../model";
 import { MetadataPanel } from "./MetadataPanel";
+import { StructurePanel } from "./StructurePanel";
 
 export type Status =
   | { kind: "idle" }
@@ -77,7 +78,10 @@ export function Editor({ status, onSave, onDelete }: Props) {
 
       <MetadataPanel meta={song.meta} />
 
-      <ChartView song={song} />
+      <div className="editor-body">
+        <ChartView song={song} />
+        <StructurePanel song={song} />
+      </div>
     </section>
   );
 }

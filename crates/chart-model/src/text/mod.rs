@@ -42,8 +42,12 @@
 //! `print(parse(print(song))) == print(song)`, and parsing a printed song gives back the
 //! same song apart from ids and the lossy parts.
 
+mod cell;
 mod parse;
 mod print;
+
+pub use cell::{BarCell, BarChord, format_bar_cell, parse_bar_cell};
+pub use parse::is_section_key;
 
 use thiserror::Error;
 

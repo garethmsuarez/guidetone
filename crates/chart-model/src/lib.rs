@@ -25,7 +25,10 @@ pub use id::ChordId;
 pub use json::LoadError;
 pub use setlist::{CURRENT_SETLIST_SCHEMA_VERSION, Setlist, SetlistEntry};
 pub use song::{Bar, ChordEvent, Ending, Extra, Meta, Section, Song};
-pub use text::{BARS_PER_LINE, ChartParseError, ChartParseErrorKind, ChartPrintError};
+pub use text::{
+    BARS_PER_LINE, BarCell, BarChord, ChartParseError, ChartParseErrorKind, ChartPrintError,
+    format_bar_cell, is_section_key, parse_bar_cell,
+};
 pub use time_signature::{TimeSignature, TimeSignatureError};
 pub use validate::{Issue, Severity};
 
