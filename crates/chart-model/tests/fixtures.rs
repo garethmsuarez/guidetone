@@ -175,3 +175,20 @@ fn applying_a_songs_own_text_changes_nothing() {
         assert_eq!(again, song, "{name}");
     }
 }
+
+#[test]
+fn every_fixture_chord_has_a_piano_voicing() {
+    use guidetone_theory_core::{ChordSymbol, PianoOptions, piano_voicings};
+    for (name, json, _) in fixtures() {
+        let song = Song::from_json(&json).unwrap();
+        for chord in song.chord_events() {
+            let symbol: ChordSymbol = chord.symbol.parse().unwrap();
+            let voicings = piano_voicings(&symbol, &PianoOptions::default(), None);
+            assert!(
+                !voicings.is_empty(),
+                "{name}: no piano voicing for {}",
+                chord.symbol
+            );
+        }
+    }
+}

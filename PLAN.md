@@ -14,10 +14,11 @@ folder, and paste the prompts below one phase at a time. Review and commit after
 | 2 Chord parsing | ✅ Done; gap: no `cargo doc` examples | `13326ce` |
 | 3 Chart model + text format | ✅ Done | `3777a27`, `0fa55c3`, `fdb3679` |
 | 4 Library + commands | ✅ Done (folder picker checked by hand) | `3a8bbc1`, `6e6e374` |
-| 5 Editor + rendering | ✅ Done (store, shell, chart rendering, editing, text mode) | `81392f6`, `8cf1012`, `567e422`, *(uncommitted)* |
-| 6–9 | ⬜ Not started | n/a |
+| 5 Editor + rendering | ✅ Done (store, shell, chart rendering, editing, text mode) | `81392f6`, `8cf1012`, `567e422`, `7a72af1` |
+| 6 Voicings + fingerings | 🟡 Step 1 of 4 done (piano voicings) | *(uncommitted)* |
+| 7–9 | ⬜ Not started | n/a |
 
-**Next up:** phase 6, voicings, inversions and fingerings. Each phase below has a
+**Next up:** phase 6, step 2: guitar fingering search. Each phase below has a
 **Status** note listing what's done, what differs from the prompt, and what's missing.
 
 ### Decisions made along the way
@@ -401,7 +402,49 @@ Not planned yet:
 **Done when:** every fixture chord shows at least one playable guitar fingering and piano
 voicing; proptests assert required tones and span limits.
 
-**Status: ⬜ Not started.**
+**Status: 🟡 In progress, step 1 of 4 done.**
+
+Steps:
+1. Piano voicings in `theory-core`.
+2. Guitar fingering search in `theory-core`.
+3. `voicings` command; diagram panel (keyboard and chord box), previous/next, pin.
+4. Inline diagrams under the chart; the "done when" fixture test.
+
+Decisions:
+- **Pins store exact notes** (decided before step 1). `voicing_overrides[chord_id]` holds
+  `{"piano": {"notes": [52, 57, 58, 62], "template": "rootless_a"}, "guitar": {"frets":
+  [null, 3, 5, 3, 4, null], "tuning": [40, 45, 50, 55, 59, 64], "capo": 0}}`, either part
+  optional. A pin stays as chosen even if the generator changes. No schema bump: the
+  value shape was undefined and every file has it empty.
+- **Diagrams are custom SVG**, no SVGuitar.
+
+Step 1, piano voicings (`crates/theory-core/src/voicing/`):
+- **`Palette`:** a chord's guide tones (3rd, or sus 4/2, or a natural 11 in a chord with
+  no 3rd; 7th or 6th) and the tensions its function allows, never contradicting what's
+  written.
+  - Dominant: 9/b9/#9, #11, 13/b13 where the symbol leaves them open. `C7b9` gets no
+    natural 9; `7alt` keeps exactly b9 #9 #11 b13.
+  - Major 7th and 6th: 9, #11. Minor 7th and 6th: 9, 11.
+  - Half-diminished (`ø7` and `m7b5` alike): 11.
+  - Triads, dim, aug and power chords: nothing extra.
+- **Templates:** shell (1-3-7, 1-7-3), rootless A (3-5-7-9, 13 for the 5 on dominants)
+  and B (7-9-3-5), drop 2 (all four inversions), close (every inversion; the fallback
+  for any chord), and upper-structure triads on II, bIII, bV, bVI and VI over a 3–7 or
+  7–3 shell, only when the chord allows every triad tone.
+- Each shape is placed in every octave that fits the range (default E2–C6).
+- A slash bass goes underneath.
+- Seconds and thirds below C3 are left out (low interval limit).
+- **Ranking**, in semitones: the register (distance of the average note from middle C)
+  plus a template preference (rootless 0, shell 1, drop 2 2, upper structure 3, close 4).
+  With a previous voicing, voice-leading distance is added and the register counts a
+  quarter. A ii–V–I chain comes out as the textbook rootless A/B alternation.
+- **Tests:**
+  - Unit tests: rootless spellings, ii–V voice leading, drop 2 inversions, where upper
+    structures are allowed, slash bass, options.
+  - A proptest over random symbols: ascending, in range, no mud, only allowed tones,
+    guide tones present, bass lowest, never empty.
+  - Every fixture chord has a piano voicing (`chart-model/tests/fixtures.rs`).
+- Note: tensions are spelled by interval (`#9` of A is B#), per the theory-core rules.
 
 ---
 

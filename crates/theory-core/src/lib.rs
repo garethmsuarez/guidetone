@@ -5,10 +5,15 @@
 pub mod chord;
 pub mod interval;
 pub mod pitch;
+pub mod voicing;
+
+#[cfg(test)]
+mod test_support;
 
 pub use chord::{ChordParts, ChordSymbol, ParseError, ParseErrorKind};
 pub use interval::Interval;
 pub use pitch::{Letter, NoteName, PitchClass, PitchClassSet};
+pub use voicing::piano::{PianoOptions, PianoTemplate, PianoVoicing, piano_voicings};
 
 /// Version of this crate, from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
