@@ -22,14 +22,16 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 serde.workspace = true
+thiserror.workspace = true
 specta = { workspace = true, features = ["derive"] }
 specta-typescript = "0.0.16"
-tauri-specta = { version = "=2.0.0-rc.30", features = ["typescript"] }
+tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
 
 guidetone-theory-core.workspace = true
 guidetone-chart-model = { workspace = true, features = ["specta"] }
 guidetone-chart-io.workspace = true
-guidetone-library.workspace = true
+guidetone-library = { workspace = true, features = ["specta"] }
+tauri-plugin-dialog = "2"
 
 [lints]
 workspace = true

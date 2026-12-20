@@ -1,0 +1,138 @@
+//! Tauri commands: thin wrappers that call the library crate and map errors. No
+//! business logic lives here.
+
+use std::path::PathBuf;
+
+use guidetone_chart_model::{Issue, Setlist, Song};
+use guidetone_library::{Facets, SetlistFile, SongFilters, SongSummary};
+use serde::Serialize;
+use specta::Type;
+use tauri::{AppHandle, State};
+use tauri_plugin_dialog::DialogExt;
+
+use crate::error::CommandError;
+use crate::state::{AppState, LibraryInfo};
+
+/// Versions of the app shell and every guidetone crate it links.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct PingResponse {
+    pub app: String,
+    pub theory_core: String,
+    pub chart_model: String,
+    pub chart_io: String,
+    pub library: String,
+}
+
+/// Health check: returns the version of each linked crate.
+#[tauri::command]
+pub fn ping() -> PingResponse {
+    PingResponse {
+        app: env!("CARGO_PKG_VERSION").to_owned(),
+        theory_core: guidetone_theory_core::VERSION.to_owned(),
+        chart_model: guidetone_chart_model::VERSION.to_owned(),
+        chart_io: guidetone_chart_io::VERSION.to_owned(),
+        library: guidetone_library::VERSION.to_owned(),
+    }
+}
+
+/// The open library folder, if one has been chosen.
+#[tauri::command]
+pub fn current_library(state: State<'_, AppState>) -> Option<LibraryInfo> {
+    state.current()
+}
+
+/// Asks the user for a folder and opens it as the library (remembered for next launch).
+/// `null` if they cancel.
+#[tauri::command]
+pub async fn choose_library_folder(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<LibraryInfo>, CommandError> {
+    let dialog = app.dialog().file().set_title("Choose your song folder");
+    let picked = tauri::async_runtime::spawn_blocking(move || dialog.blocking_pick_folder())
+        .await
+        .map_err(CommandError::failed)?;
+    let Some(picked) = picked else {
+        return Ok(None);
+    };
+    let root = picked.into_path().map_err(CommandError::failed)?;
+    state.open_folder(&app, &root, true).map(Some)
+}
+
+/// Songs matching the free-text `query` and `filters`, sorted by title.
+#[tauri::command]
+pub fn list_songs(
+    state: State<'_, AppState>,
+    query: String,
+    filters: SongFilters,
+) -> Result<Vec<SongSummary>, CommandError> {
+    state.with_library(|l| l.list(&query, &filters))
+}
+
+/// Distinct keys, styles and tags, for filter menus.
+#[tauri::command]
+pub fn library_facets(state: State<'_, AppState>) -> Result<Facets, CommandError> {
+    state.with_library(|l| l.facets())
+}
+
+#[tauri::command]
+pub fn load_song(state: State<'_, AppState>, path: PathBuf) -> Result<Song, CommandError> {
+    state.with_library(|l| l.load(&path))
+}
+
+/// Validates and saves the song, then updates the index. Returns warnings; errors
+/// refuse the save (`kind: "invalid"`).
+#[tauri::command]
+pub fn save_song(
+    state: State<'_, AppState>,
+    path: PathBuf,
+    song: Song,
+) -> Result<Vec<Issue>, CommandError> {
+    state.with_library(|l| l.save(&path, &song))
+}
+
+/// A song created by [`new_song`].
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+pub struct NewSong {
+    pub path: PathBuf,
+    pub song: Song,
+}
+
+/// Creates a song file in the library folder, named after `title`.
+#[tauri::command]
+pub fn new_song(state: State<'_, AppState>, title: String) -> Result<NewSong, CommandError> {
+    state
+        .with_library(|l| l.new_song(&title))
+        .map(|(path, song)| NewSong { path, song })
+}
+
+/// Moves the song file to the system trash.
+#[tauri::command]
+pub fn delete_song(state: State<'_, AppState>, path: PathBuf) -> Result<(), CommandError> {
+    state.with_library(|l| l.delete(&path))
+}
+
+#[tauri::command]
+pub fn list_setlists(state: State<'_, AppState>) -> Result<Vec<SetlistFile>, CommandError> {
+    state.with_library(|l| l.setlists())
+}
+
+/// A setlist as saved by [`save_setlist`].
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+pub struct SavedSetlist {
+    pub path: PathBuf,
+    pub setlist: Setlist,
+}
+
+/// Saves a setlist. With `path` `null`, creates a new `.jset` named after it (and gives
+/// it an id if `id` is empty).
+#[tauri::command]
+pub fn save_setlist(
+    state: State<'_, AppState>,
+    path: Option<PathBuf>,
+    setlist: Setlist,
+) -> Result<SavedSetlist, CommandError> {
+    state
+        .with_library(|l| l.save_setlist(path.as_deref(), &setlist))
+        .map(|(path, setlist)| SavedSetlist { path, setlist })
+}

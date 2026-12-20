@@ -1,24 +1,53 @@
-// Names for the generated song-model types (src/generated/bindings.ts). Nothing is
-// redefined here: Rust is the source of truth.
+// Names for the generated types (src/generated/bindings.ts). Nothing is redefined
+// here: Rust is the source of truth.
 //
-// Rust sends every field (the `_Serialize` shape) and accepts a document with defaults
-// left out (`_Deserialize`). The open document is always what Rust sent, so app code uses
-// the `_Serialize` shapes. Unknown fields from newer files are not in these types, but
-// they ride along on the objects and survive copy-on-write edits, so saving keeps them.
+// Many Rust types come in two shapes: `_Serialize` (what Rust sends, every field
+// present) and `_Deserialize` (what Rust accepts, with defaults optional). Data that
+// came from Rust, like the open document, uses the `_Serialize` shape; arguments we
+// build to send use `_Deserialize`. Unknown fields from newer files aren't in these
+// types, but they ride along on the objects and survive copy-on-write edits, so
+// saving keeps them.
 import type {
   Bar_Serialize,
   ChordEvent,
   ChordId,
+  CommandError,
   Ending_Serialize,
+  Facets,
+  Issue,
   JsonValue,
+  LibraryChanged,
+  LibraryInfo,
   Meta_Serialize,
   Section_Serialize,
+  SetlistEntry,
+  SetlistFile_Serialize,
+  Setlist_Serialize,
+  Severity,
+  SongFilters_Deserialize,
+  SongSummary_Serialize,
   Song_Serialize,
 } from "./generated/bindings";
 
+// The song document.
 export type Song = Song_Serialize;
 export type Meta = Meta_Serialize;
 export type Section = Section_Serialize;
 export type Ending = Ending_Serialize;
 export type Bar = Bar_Serialize;
 export type { ChordEvent, ChordId, JsonValue };
+
+// Validation.
+export type { Issue, Severity };
+
+// The library.
+export type SongSummary = SongSummary_Serialize;
+export type SongFilters = SongFilters_Deserialize;
+export type Setlist = Setlist_Serialize;
+export type SetlistFile = SetlistFile_Serialize;
+export type { CommandError, Facets, LibraryChanged, LibraryInfo, SetlistEntry };
+
+/** A sentence for the user describing a failed command. */
+export function errorMessage(error: CommandError): string {
+  return error.kind === "no_library" ? "No library folder is open." : error.message;
+}

@@ -1,4 +1,4 @@
-//! Finding song files under a library folder.
+//! Finding song and setlist files under a library folder.
 
 use std::fs;
 use std::io;
@@ -7,16 +7,21 @@ use std::path::{Path, PathBuf};
 /// File extension of song files (matched case-insensitively).
 pub const SONG_EXTENSION: &str = "jchart";
 
+/// File extension of setlist files (matched case-insensitively).
+pub const SETLIST_EXTENSION: &str = "jset";
+
 /// Result of walking a folder.
 #[derive(Debug, Default)]
 pub struct Scan {
     /// Song files, sorted.
     pub files: Vec<PathBuf>,
+    /// Setlist files, sorted.
+    pub setlists: Vec<PathBuf>,
     /// Subfolders that couldn't be read; the scan carries on without them.
     pub errors: Vec<(PathBuf, io::Error)>,
 }
 
-/// Recursively finds `*.jchart` files under `root`. Skips hidden entries (names starting
+/// Recursively finds `*.jchart` and `*.jset` files under `root`. Skips hidden entries (names starting
 /// with `.`, which includes in-progress atomic-save temp files) and doesn't follow
 /// symlinked folders, so link loops can't hang the scan. Fails only if `root` itself
 /// can't be read.
@@ -49,20 +54,30 @@ pub fn scan(root: &Path) -> io::Result<Scan> {
             match entry.file_type() {
                 Ok(t) if t.is_dir() => pending.push(path),
                 Ok(_) if is_song_file(&path) => out.files.push(path),
+                Ok(_) if is_setlist_file(&path) => out.setlists.push(path),
                 Ok(_) => {}
                 Err(e) => out.errors.push((path, e)),
             }
         }
     }
     out.files.sort();
+    out.setlists.sort();
     Ok(out)
 }
 
 /// True for paths ending in `.jchart` (any case). Symlinks to files count.
 pub fn is_song_file(path: &Path) -> bool {
+    has_extension(path, SONG_EXTENSION) && !path.is_dir()
+}
+
+/// True for paths ending in `.jset` (any case). Symlinks to files count.
+pub fn is_setlist_file(path: &Path) -> bool {
+    has_extension(path, SETLIST_EXTENSION) && !path.is_dir()
+}
+
+pub(crate) fn has_extension(path: &Path, extension: &str) -> bool {
     path.extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case(SONG_EXTENSION))
-        && !path.is_dir()
+        .is_some_and(|e| e.eq_ignore_ascii_case(extension))
 }
 
 #[cfg(test)]
@@ -77,16 +92,18 @@ mod tests {
     }
 
     #[test]
-    fn finds_nested_song_files_only() {
+    fn finds_nested_song_and_setlist_files_only() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        for p in ["standards/blues", ".git", "drafts"] {
+        for p in ["standards/blues", ".git", "drafts", "gigs"] {
             fs::create_dir_all(root.join(p)).unwrap();
         }
         for f in [
             "a.jchart",
             "B.JCHART",
             "notes.txt",
+            "gigs/friday.jset",
+            ".hidden.jset",
             "standards/blues/c.jchart",
             "drafts/d.jchart",
             ".hidden.jchart",
@@ -105,6 +122,7 @@ mod tests {
                 "standards/blues/c.jchart"
             ]
         );
+        assert_eq!(scan.setlists, [root.join("gigs/friday.jset")]);
         assert!(scan.errors.is_empty());
     }
 

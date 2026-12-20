@@ -1,15 +1,16 @@
-//! Reading and writing `.jchart` song files.
+//! Reading and writing `.jchart` song and `.jset` setlist files.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use guidetone_chart_model::{Issue, LoadError, Severity, Song};
+use guidetone_chart_model::{Issue, LoadError, Setlist, Severity, Song};
 use thiserror::Error;
 
 use crate::atomic::write_atomic;
 
+/// A song or setlist file that couldn't be read or written.
 #[derive(Debug, Error)]
-pub enum SongFileError {
+pub enum FileError {
     #[error("{}: {source}", path.display())]
     Io {
         path: PathBuf,
@@ -38,12 +39,12 @@ fn summary(issues: &[Issue]) -> String {
 
 /// Reads a `.jchart` file, migrating old schema versions in memory (the file on disk is
 /// only upgraded when the song is next saved).
-pub fn load_song(path: &Path) -> Result<Song, SongFileError> {
-    let text = fs::read_to_string(path).map_err(|source| SongFileError::Io {
+pub fn load_song(path: &Path) -> Result<Song, FileError> {
+    let text = fs::read_to_string(path).map_err(|source| FileError::Io {
         path: path.to_owned(),
         source,
     })?;
-    Song::from_json(&text).map_err(|source| SongFileError::Load {
+    Song::from_json(&text).map_err(|source| FileError::Load {
         path: path.to_owned(),
         source,
     })
@@ -51,19 +52,39 @@ pub fn load_song(path: &Path) -> Result<Song, SongFileError> {
 
 /// Validates `song` and writes it to `path` atomically. Refuses (writing nothing) if
 /// validation finds errors; returns the warnings otherwise.
-pub fn save_song(path: &Path, song: &Song) -> Result<Vec<Issue>, SongFileError> {
+pub fn save_song(path: &Path, song: &Song) -> Result<Vec<Issue>, FileError> {
     let issues = song.validate();
     if issues.iter().any(|i| i.severity == Severity::Error) {
-        return Err(SongFileError::Invalid {
+        return Err(FileError::Invalid {
             path: path.to_owned(),
             issues,
         });
     }
-    write_atomic(path, song.to_json().as_bytes()).map_err(|source| SongFileError::Io {
+    write_atomic(path, song.to_json().as_bytes()).map_err(|source| FileError::Io {
         path: path.to_owned(),
         source,
     })?;
     Ok(issues)
+}
+
+/// Reads a `.jset` file.
+pub fn load_setlist(path: &Path) -> Result<Setlist, FileError> {
+    let text = fs::read_to_string(path).map_err(|source| FileError::Io {
+        path: path.to_owned(),
+        source,
+    })?;
+    Setlist::from_json(&text).map_err(|source| FileError::Load {
+        path: path.to_owned(),
+        source,
+    })
+}
+
+/// Writes `setlist` to `path` atomically.
+pub fn save_setlist(path: &Path, setlist: &Setlist) -> Result<(), FileError> {
+    write_atomic(path, setlist.to_json().as_bytes()).map_err(|source| FileError::Io {
+        path: path.to_owned(),
+        source,
+    })
 }
 
 #[cfg(test)]
@@ -93,7 +114,7 @@ mod tests {
         let mut song = Song::from_json(AUTUMN).unwrap();
         song.form.push("Z".into());
         let err = save_song(&path, &song).unwrap_err();
-        assert!(matches!(err, SongFileError::Invalid { .. }));
+        assert!(matches!(err, FileError::Invalid { .. }));
         assert!(
             err.to_string()
                 .contains("form[4]: no section with key \"Z\""),
@@ -120,9 +141,9 @@ mod tests {
         let path = dir.path().join("bad.jchart");
         fs::write(&path, "{ nope").unwrap();
         let err = load_song(&path).unwrap_err();
-        assert!(matches!(err, SongFileError::Load { .. }));
+        assert!(matches!(err, FileError::Load { .. }));
         assert!(err.to_string().contains("bad.jchart"), "{err}");
         let missing = load_song(&dir.path().join("missing.jchart")).unwrap_err();
-        assert!(matches!(missing, SongFileError::Io { .. }));
+        assert!(matches!(missing, FileError::Io { .. }));
     }
 }

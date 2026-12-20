@@ -83,6 +83,15 @@ Invariants:
 - `schema_version` is required. Every bump ships a `migrate_vN_to_vN+1` with tests.
 - Unknown fields are preserved on round-trip where practical (forward compatibility).
 
+## Setlist file format (`.jset`, JSON)
+
+```json
+{ "schema_version": 1, "id": "uuid-v4", "name": "Friday", "songs": [ { "song_id": "uuid-v4" } ] }
+```
+
+Songs are referenced by song `id`, not path. Entries are objects so per-gig fields can be
+added later. Unknown fields are preserved. The schema version is separate from songs.
+
 ## Chart text format (for fast entry and tests)
 
 ```

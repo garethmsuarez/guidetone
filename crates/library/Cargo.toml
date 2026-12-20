@@ -9,8 +9,20 @@ publish.workspace = true
 
 [dependencies]
 guidetone-chart-model.workspace = true
+# File watching: `notify` with its small debouncer (re-exports notify).
+notify-debouncer-mini = "0.8"
 rusqlite = { version = "0.44", features = ["bundled"] }
+serde.workspace = true
+serde_json.workspace = true
+specta = { workspace = true, optional = true, features = ["derive"] }
 thiserror.workspace = true
+# Marked unmaintained upstream but works; only `trash_file` in library.rs uses it.
+trash = "5.4"
+uuid = { version = "1", features = ["v4"] }
+
+[features]
+# TypeScript type definitions (specta::Type) for the app's IPC bindings.
+specta = ["dep:specta", "guidetone-chart-model/specta"]
 
 [dev-dependencies]
 tempfile = "3"

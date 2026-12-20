@@ -411,7 +411,8 @@ form: A
                 .prop_flat_map(move |n| prop::collection::vec(chord.0, n..=n))
                 .prop_filter_map("even split", move |syms| {
                     let n = syms.len() as u32;
-                    (ts_beats % n == 0)
+                    ts_beats
+                        .is_multiple_of(n)
                         .then(|| syms.into_iter().map(|s| (s, ts_beats / n)).collect())
                 }),
             // Explicit beats.

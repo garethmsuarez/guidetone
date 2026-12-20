@@ -1,42 +1,43 @@
 //! Guidetone Tauri shell. Commands here validate input, call a crate, and map errors;
 //! they contain no business logic.
 
-use serde::Serialize;
-use specta::Type;
-use tauri_specta::{Builder, collect_commands};
+mod commands;
+mod error;
+mod state;
 
-/// Versions of the app shell and every guidetone crate it links.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
-pub struct PingResponse {
-    pub app: String,
-    pub theory_core: String,
-    pub chart_model: String,
-    pub chart_io: String,
-    pub library: String,
-}
+use tauri::Manager;
+use tauri_specta::{Builder, ErrorHandlingMode, collect_commands, collect_events};
 
-/// Health check: returns the version of each linked crate.
-#[tauri::command]
-fn ping() -> PingResponse {
-    PingResponse {
-        app: env!("CARGO_PKG_VERSION").to_owned(),
-        theory_core: guidetone_theory_core::VERSION.to_owned(),
-        chart_model: guidetone_chart_model::VERSION.to_owned(),
-        chart_io: guidetone_chart_io::VERSION.to_owned(),
-        library: guidetone_library::VERSION.to_owned(),
-    }
-}
+pub use commands::PingResponse;
+pub use error::CommandError;
+pub use state::{LibraryChanged, LibraryInfo};
+
+use state::AppState;
 
 /// Absolute path of the generated TypeScript bindings (`app/src/generated/bindings.ts`).
 pub const BINDINGS_PATH: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/../src/generated/bindings.ts");
 
-/// The single list of IPC commands, shared by the runtime and the bindings exporter.
-/// Model types no command uses yet are listed with `.typ` so the frontend has them.
+/// The single list of IPC commands and events, shared by the runtime and the bindings
+/// exporter. Failing commands return `{ status: "error", error: CommandError }` in TS
+/// rather than rejecting, so errors are typed.
 pub fn specta_builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new()
-        .commands(collect_commands![ping])
-        .typ::<guidetone_chart_model::Song>()
+        .error_handling(ErrorHandlingMode::Result)
+        .commands(collect_commands![
+            commands::ping,
+            commands::current_library,
+            commands::choose_library_folder,
+            commands::list_songs,
+            commands::library_facets,
+            commands::load_song,
+            commands::save_song,
+            commands::new_song,
+            commands::delete_song,
+            commands::list_setlists,
+            commands::save_setlist,
+        ])
+        .events(collect_events![LibraryChanged])
 }
 
 /// Writes `app/src/generated/bindings.ts` from the Rust command and type definitions.
@@ -57,7 +58,27 @@ pub fn run() {
     export_bindings();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(builder.invoke_handler())
+        .setup(move |app| {
+            builder.mount_events(app)?;
+            let paths = app.path();
+            let state = AppState::new(
+                paths
+                    .app_config_dir()?
+                    .join(guidetone_library::CONFIG_FILE_NAME),
+                paths.app_data_dir()?.join("index.sqlite"),
+            );
+            if let Some(root) = state.remembered_folder() {
+                // A folder that has gone (unplugged drive) is skipped but stays
+                // remembered, so it opens again once it's back.
+                if let Err(e) = state.open_folder(app.handle(), &root, false) {
+                    eprintln!("guidetone: can't open {}: {e}", root.display());
+                }
+            }
+            app.manage(state);
+            Ok(())
+        })
         .run(tauri::generate_context!())
         .expect("error while running Guidetone");
 }
@@ -68,7 +89,7 @@ mod tests {
 
     #[test]
     fn ping_reports_all_crate_versions() {
-        let r = ping();
+        let r = commands::ping();
         for v in [
             &r.app,
             &r.theory_core,
@@ -78,6 +99,18 @@ mod tests {
         ] {
             assert!(!v.is_empty());
         }
+    }
+
+    #[test]
+    fn library_errors_map_to_command_errors() {
+        let library = guidetone_library::Library::open_in_memory("/songs").unwrap();
+        let err = library
+            .load(std::path::Path::new("/etc/passwd"))
+            .unwrap_err();
+        assert!(matches!(
+            CommandError::from(err),
+            CommandError::OutsideLibrary { .. }
+        ));
     }
 
     /// Regenerates the TS bindings; CI fails if the committed file is stale.

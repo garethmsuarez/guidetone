@@ -10,7 +10,8 @@ use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use guidetone_chart_model::Song;
-use rusqlite::{Connection, OptionalExtension, Transaction, params};
+use rusqlite::{Connection, OptionalExtension, Transaction, params, params_from_iter};
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::scan::scan;
@@ -56,7 +57,8 @@ pub enum IndexError {
 }
 
 /// One indexed song file.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct SongSummary {
     pub path: PathBuf,
     /// `None` when the file couldn't be loaded; see `error`.
@@ -71,6 +73,29 @@ pub struct SongSummary {
     /// Why the file couldn't be loaded, if it couldn't. Broken files stay listed so the
     /// user can see and fix them.
     pub error: Option<String>,
+}
+
+/// Narrows [`Index::list`] beyond the free-text query. Every field that is set must
+/// match (case-insensitively for ASCII); the default matches everything.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(default)]
+pub struct SongFilters {
+    /// The song's key, exactly as written (`"G minor"`).
+    pub key: Option<String>,
+    pub style: Option<String>,
+    /// The song must have every one of these tags.
+    pub tags: Vec<String>,
+}
+
+/// The distinct values in the index, for filter menus: one entry per value ignoring
+/// case, sorted case-insensitively; empty values are left out.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct Facets {
+    pub keys: Vec<String>,
+    pub styles: Vec<String>,
+    pub tags: Vec<String>,
 }
 
 /// What [`Index::refresh`] did.
@@ -244,19 +269,79 @@ impl Index {
     /// Songs whose title, composer, key, style or a tag contains `query`
     /// (case-insensitive for ASCII). An empty query matches everything.
     pub fn search(&self, query: &str) -> Result<Vec<SongSummary>, IndexError> {
-        let pattern = format!("%{}%", escape_like(query));
-        let mut stmt = self.conn.prepare(&format!(
+        self.list(query, &SongFilters::default())
+    }
+
+    /// Songs matching both the free-text `query` (as in [`search`](Self::search)) and
+    /// `filters`, by title (case-insensitive), then path.
+    pub fn list(&self, query: &str, filters: &SongFilters) -> Result<Vec<SongSummary>, IndexError> {
+        let mut sql = format!(
             "{SELECT_SUMMARY}
-             WHERE title LIKE ?1 ESCAPE '\\' OR composer LIKE ?1 ESCAPE '\\'
+             WHERE (title LIKE ?1 ESCAPE '\\' OR composer LIKE ?1 ESCAPE '\\'
                 OR key LIKE ?1 ESCAPE '\\' OR style LIKE ?1 ESCAPE '\\'
                 OR EXISTS (SELECT 1 FROM tags t WHERE t.path = songs.path
-                           AND t.tag LIKE ?1 ESCAPE '\\')
-             ORDER BY title COLLATE NOCASE, path"
-        ))?;
+                           AND t.tag LIKE ?1 ESCAPE '\\'))"
+        );
+        let mut args = vec![format!("%{}%", escape_like(query))];
+        let mut arg = |value: &str| {
+            args.push(value.to_owned());
+            args.len()
+        };
+        if let Some(key) = &filters.key {
+            sql += &format!(" AND key = ?{} COLLATE NOCASE", arg(key));
+        }
+        if let Some(style) = &filters.style {
+            sql += &format!(" AND style = ?{} COLLATE NOCASE", arg(style));
+        }
+        for tag in &filters.tags {
+            sql += &format!(
+                " AND EXISTS (SELECT 1 FROM tags t WHERE t.path = songs.path
+                              AND t.tag = ?{} COLLATE NOCASE)",
+                arg(tag)
+            );
+        }
+        sql += " ORDER BY title COLLATE NOCASE, path";
+        let mut stmt = self.conn.prepare(&sql)?;
         let rows = stmt
-            .query_map([pattern], summary_from_row)?
+            .query_map(params_from_iter(&args), summary_from_row)?
             .collect::<Result<Vec<_>, _>>()?;
         rows.into_iter().map(|s| self.with_tags(s)).collect()
+    }
+
+    /// Distinct keys, styles and tags across the indexed songs (case-insensitively).
+    pub fn facets(&self) -> Result<Facets, IndexError> {
+        let distinct = |sql: &str| -> Result<Vec<String>, IndexError> {
+            let mut stmt = self.conn.prepare(sql)?;
+            let values = stmt
+                .query_map([], |r| r.get(0))?
+                .collect::<Result<_, _>>()?;
+            Ok(values)
+        };
+        // One entry per value ignoring case (the filters ignore it too); MIN picks a
+        // stable spelling.
+        let sql = |column: &str, table: &str| {
+            format!(
+                "SELECT MIN({column}) FROM {table} WHERE {column} != ''
+                 GROUP BY {column} COLLATE NOCASE ORDER BY 1 COLLATE NOCASE"
+            )
+        };
+        Ok(Facets {
+            keys: distinct(&sql("key", "songs"))?,
+            styles: distinct(&sql("style", "songs"))?,
+            tags: distinct(&sql("tag", "tags"))?,
+        })
+    }
+
+    /// Paths of the songs with this `id`, sorted. Usually one; a copied file gives two.
+    pub fn paths_for_song_id(&self, song_id: &str) -> Result<Vec<PathBuf>, IndexError> {
+        let mut stmt = self
+            .conn
+            .prepare_cached("SELECT path FROM songs WHERE song_id = ?1 ORDER BY path")?;
+        let paths = stmt
+            .query_map([song_id], |r| r.get::<_, String>(0))?
+            .map(|p| p.map(PathBuf::from))
+            .collect::<Result<_, _>>()?;
+        Ok(paths)
     }
 
     fn with_tags(&self, mut summary: SongSummary) -> Result<SongSummary, IndexError> {
@@ -484,6 +569,89 @@ mod tests {
             entry.error.as_deref().unwrap().contains("not valid JSON"),
             "{entry:?}"
         );
+    }
+
+    #[test]
+    fn filters_and_facets() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let mut index = Index::open_in_memory().unwrap();
+        let with = |title: &str, key: &str, style: &str, tags: &[&str]| {
+            let mut song = Song::from_json(AUTUMN).unwrap();
+            song.meta.title = title.into();
+            song.meta.key = key.into();
+            song.meta.style = style.into();
+            song.meta.tags = tags.iter().map(|t| (*t).to_owned()).collect();
+            song.to_json()
+        };
+        write(
+            &root.join("a.jchart"),
+            &with("Alpha", "G minor", "Swing", &["Gig", "blues"]),
+            9,
+        );
+        write(
+            &root.join("b.jchart"),
+            &with("Beta", "g MINOR", "Ballad", &["gig"]),
+            9,
+        );
+        write(
+            &root.join("c.jchart"),
+            &with("Gamma", "F major", "Swing", &["blues"]),
+            9,
+        );
+        write(&root.join("d.jchart"), &with("Delta", "", "", &[]), 9);
+        index.refresh(root).unwrap();
+
+        let list = |query: &str, key: Option<&str>, style: Option<&str>, tags: &[&str]| {
+            let filters = SongFilters {
+                key: key.map(str::to_owned),
+                style: style.map(str::to_owned),
+                tags: tags.iter().map(|t| (*t).to_owned()).collect(),
+            };
+            titles(&index.list(query, &filters).unwrap())
+                .into_iter()
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            list("", None, None, &[]),
+            ["Alpha", "Beta", "Delta", "Gamma"]
+        );
+        assert_eq!(list("", Some("G Minor"), None, &[]), ["Alpha", "Beta"]);
+        assert_eq!(list("", None, Some("swing"), &[]), ["Alpha", "Gamma"]);
+        assert_eq!(list("", None, None, &["GIG"]), ["Alpha", "Beta"]);
+        assert_eq!(list("", None, None, &["gig", "blues"]), ["Alpha"]);
+        assert_eq!(
+            list("", None, Some("Swing"), &["blues"]),
+            ["Alpha", "Gamma"]
+        );
+        assert_eq!(list("gam", None, Some("Swing"), &[]), ["Gamma"]);
+        assert_eq!(
+            list("", Some("G"), None, &[]),
+            Vec::<String>::new(),
+            "exact key"
+        );
+
+        let facets = index.facets().unwrap();
+        assert_eq!(facets.keys, ["F major", "G minor"]);
+        assert_eq!(facets.styles, ["Ballad", "Swing"]);
+        assert_eq!(facets.tags, ["blues", "Gig"]);
+    }
+
+    #[test]
+    fn paths_for_song_id() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let mut index = Index::open_in_memory().unwrap();
+        write(&root.join("a.jchart"), AUTUMN, 9);
+        write(&root.join("copy.jchart"), AUTUMN, 9);
+        index.refresh(root).unwrap();
+        let id = Song::from_json(AUTUMN).unwrap().id;
+        assert_eq!(
+            index.paths_for_song_id(&id).unwrap(),
+            [root.join("a.jchart"), root.join("copy.jchart")]
+        );
+        assert!(index.paths_for_song_id("nope").unwrap().is_empty());
     }
 
     #[test]

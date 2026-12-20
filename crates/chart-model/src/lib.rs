@@ -3,7 +3,8 @@
 //! The `.jchart` JSON file is the source of truth for a song. This crate defines its
 //! shape ([`Song`]), loads and saves it ([`Song::from_json`], [`Song::to_json`]),
 //! upgrades old schema versions, validates documents ([`Song::validate`]) and expands the
-//! form into playing order ([`Song::played_bars`]). It also reads and writes the chart
+//! form into playing order ([`Song::played_bars`]). Setlists (`.jset`) are
+//! [`Setlist`]. It also reads and writes the chart
 //! text format ([`Song::from_chart_text`], [`Song::to_chart_text`]).
 //!
 //! Pure Rust with no Tauri dependency and no randomness; must compile to
@@ -13,6 +14,7 @@ mod form;
 mod id;
 mod json;
 mod migrate;
+mod setlist;
 mod song;
 mod text;
 mod time_signature;
@@ -21,6 +23,7 @@ mod validate;
 pub use form::PlayedBar;
 pub use id::ChordId;
 pub use json::LoadError;
+pub use setlist::{CURRENT_SETLIST_SCHEMA_VERSION, Setlist, SetlistEntry};
 pub use song::{Bar, ChordEvent, Ending, Extra, Meta, Section, Song};
 pub use text::{BARS_PER_LINE, ChartParseError, ChartParseErrorKind, ChartPrintError};
 pub use time_signature::{TimeSignature, TimeSignatureError};

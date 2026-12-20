@@ -23,7 +23,7 @@ pub enum LoadError {
     TooNew { found: u64, supported: u32 },
     #[error("could not upgrade from schema_version {from}: {message}")]
     Migration { from: u32, message: String },
-    #[error("not a valid .jchart document: {0}")]
+    #[error("not a valid Guidetone document: {0}")]
     Shape(#[source] serde_json::Error),
 }
 

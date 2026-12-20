@@ -12,12 +12,13 @@ folder, and paste the prompts below one phase at a time. Review and commit after
 | 0 Prerequisites | ✅ Done | n/a |
 | 1 Scaffold | ✅ Done; CI not yet run (no git remote) | `8ca0a81` |
 | 2 Chord parsing | ✅ Done; gap: no `cargo doc` examples | `13326ce` |
-| 3 Chart model + text format | ✅ Done | `3777a27`, `0fa55c3`, *(uncommitted)* |
-| 4 Library + commands | 🟡 Partial: scan/index/atomic save done; no watching, setlists or commands | `3a8bbc1` |
+| 3 Chart model + text format | ✅ Done | `3777a27`, `0fa55c3`, `fdb3679` |
+| 4 Library + commands | ✅ Done; manual folder-picker check pending | `3a8bbc1`, *(uncommitted)* |
 | 5–9 | ⬜ Not started | n/a |
 
-**Next up:** the rest of phase 4 (file watching, setlists, Tauri commands, library folder
-in app config). Each phase below has a **Status** note listing what's done, what differs
+**Next up:** phase 5 (editor UI and chart rendering). Before that, try phase 4's "done
+when" by hand: `just dev`, pick `fixtures/` (or a copy), search, and edit a file outside
+the app. Each phase below has a **Status** note listing what's done, what differs
 from the prompt, and what's missing.
 
 ### Decisions made along the way
@@ -39,6 +40,16 @@ from the prompt, and what's missing.
   types; the keys still ride along on the objects and survive Immer-style copies. App code
   imports the model from `app/src/model.ts`, which names the generated `_Serialize` shapes
   (every field present, as Rust sends them). Fixtures: autumn-leaves kept as a sixth.
+- **Phase 4** (session 2):
+  - `trash` approved. It's marked unmaintained upstream, so it's used in one place only
+    (`trash_file` in `library.rs`).
+  - Setlists are `.jset` files holding `{ schema_version, id, name, songs: [{ song_id }] }`.
+    Entries are objects so per-gig details can be added later.
+  - Commands return typed errors: `{ status: "error", error: CommandError }`.
+  - `Library` methods only accept paths inside the library folder.
+  - One index file serves whichever folder is open.
+  - Workspace `rust-version` raised from 1.85 to 1.94. Tauri already needed 1.92 and the
+    dialog plugin needs 1.94.
 - **Commit signing:** card key `B7EE5B7BA11A7862` needs the PIN and a tap; never retry
   after "Bad PIN".
 
@@ -147,7 +158,7 @@ Differences from the prompt:
 
 **Done when:** JSON and text round-trip for all fixtures; TS types build in the frontend.
 
-**Status: ✅ Done (`3777a27`, `0fa55c3`, plus the session 2 change, not yet committed).**
+**Status: ✅ Done (`3777a27`, `0fa55c3`, `fdb3679`).**
 
 Done:
 - `Song`, `Meta`, `Section`, `Bar`, `ChordEvent` with a stable id, and `Ending`.
@@ -202,27 +213,47 @@ Differences:
 **Done when:** I can pick a folder, see fixtures listed, search by title/key/tag, and edits
 saved externally show up without restarting.
 
-**Status: 🟡 Partial (`3a8bbc1`).**
+**Status: ✅ Done (`3a8bbc1`, plus the session 2 change, not yet committed).** The
+automated parts of "done when" pass. The folder picker itself has not been clicked through
+yet; try it with `just dev`.
 
 Done:
-- Folder scan for `*.jchart`.
-- SQLite index (rusqlite, bundled) with title, composer, key, style, tempo, tags, path,
-  mtime and id, plus size, time signature and load error.
-- The index is rebuilt when missing, corrupt or from another schema version.
-- Atomic save, plus validate-before-save.
-- Text search across title, composer, key, style and tags, through a `Library` type.
+- Folder scan for `*.jchart` and `*.jset`.
+- **SQLite index** (rusqlite, bundled) in the app data dir: title, composer, key, style,
+  tempo, tags, path, mtime and id, plus size, time signature and load error. It's rebuilt
+  when missing, corrupt or from another schema version.
+- **Search:** free text plus filters (`SongFilters`: key, style, all of a list of tags;
+  case-insensitive). Also distinct keys, styles and tags for filter menus (`Facets`).
+- **Watching:** `notify` (through `notify-debouncer-mini`, 300 ms). Any relevant change
+  triggers an incremental refresh, which re-reads only files whose mtime or size changed.
+  The app then emits `library-changed`, and the UI re-queries. Checked live: an edit made
+  outside the app showed up in the running app's index within 2 seconds.
+- **Saving:** atomic save, plus validate-before-save.
+- **Setlists:** `*.jset` (`Setlist` in chart-model), listed and saved atomically.
+- **Commands:** `choose_library_folder`, `current_library`, `list_songs(query, filters)`,
+  `library_facets`, `load_song`, `save_song`, `new_song`, `delete_song` (to the system
+  trash), `list_setlists`, `save_setlist`. Errors are typed (`CommandError`: `no_library`,
+  `invalid` with issues, `outside_library`, `failed`).
+- **Safety:** library methods refuse paths outside the folder, with the wrong extension
+  or with `..`.
+- **Settings:** the library folder is remembered in `settings.json` in the app config dir.
+  Unknown settings are kept.
+- **UI:** a minimal library screen with folder picker, search box, key and tag filters
+  and a song table. Unreadable files are listed with their error.
+- **Tests:**
+  - Integration tests in `crates/library/tests/library.rs` (temp dirs, fixtures): search,
+    save, new, delete, setlists, watcher, config.
+  - Vitest tests for App and LibraryView.
 
-Missing:
-- Folder watching with `notify`. This plan names the crate, which settles the question
-  from last session.
-- `*.jset` setlists.
-- All Tauri commands: `choose_library_folder`, `list_songs(query, filters)`, `load_song`,
-  `save_song`, `new_song`, `delete_song`, `list_setlists`, `save_setlist`.
-- Search filters: today there's only one free-text query.
-- Remembering the chosen library folder in app config.
-- Move-to-trash on delete, which needs a dependency such as `trash`. Ask first.
-- Integration tests in `crates/library/tests/`. Today there are unit tests using temp
-  dirs.
+Differences:
+- **Extra commands** the UI needed: `current_library` and `library_facets`.
+- **New songs** start with one empty section `A` and are named after the title
+  (`my-tune.jchart`, `my-tune-2.jchart`).
+- **`save_setlist(path: null, …)`** creates a new file and assigns an id if it's empty.
+  There's no separate `new_setlist`.
+- **Trash:** the real-trash test is `#[ignore]`d so test runs don't fill your trash. Run
+  it with `cargo test -p guidetone-library --test library -- --ignored`. Other tests
+  inject a plain delete.
 
 ---
 

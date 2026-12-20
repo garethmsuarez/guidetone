@@ -10,6 +10,38 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 export const commands = {
 	/** Health check: returns the version of each linked crate. */
 	ping: (options?: InvokeOptions) => __TAURI_INVOKE<PingResponse>("ping", undefined, options),
+	/** The open library folder, if one has been chosen. */
+	currentLibrary: (options?: InvokeOptions) => __TAURI_INVOKE<LibraryInfo | null>("current_library", undefined, options),
+	/**
+	 * Asks the user for a folder and opens it as the library (remembered for next launch).
+	 * `null` if they cancel.
+	 */
+	chooseLibraryFolder: (options?: InvokeOptions) => typedError<LibraryInfo | null, CommandError>(__TAURI_INVOKE("choose_library_folder", undefined, options)),
+	/** Songs matching the free-text `query` and `filters`, sorted by title. */
+	listSongs: (query: string, filters: SongFilters_Deserialize, options?: InvokeOptions) => typedError<SongSummary_Serialize[], CommandError>(__TAURI_INVOKE("list_songs", { query, filters }, options)),
+	/** Distinct keys, styles and tags, for filter menus. */
+	libraryFacets: (options?: InvokeOptions) => typedError<Facets, CommandError>(__TAURI_INVOKE("library_facets", undefined, options)),
+	loadSong: (path: string, options?: InvokeOptions) => typedError<Song_Serialize, CommandError>(__TAURI_INVOKE("load_song", { path }, options)),
+	/**
+	 * Validates and saves the song, then updates the index. Returns warnings; errors
+	 * refuse the save (`kind: "invalid"`).
+	 */
+	saveSong: (path: string, song: Song_Deserialize, options?: InvokeOptions) => typedError<Issue[], CommandError>(__TAURI_INVOKE("save_song", { path, song }, options)),
+	/** Creates a song file in the library folder, named after `title`. */
+	newSong: (title: string, options?: InvokeOptions) => typedError<NewSong_Serialize, CommandError>(__TAURI_INVOKE("new_song", { title }, options)),
+	/** Moves the song file to the system trash. */
+	deleteSong: (path: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("delete_song", { path }, options)),
+	listSetlists: (options?: InvokeOptions) => typedError<SetlistFile_Serialize[], CommandError>(__TAURI_INVOKE("list_setlists", undefined, options)),
+	/**
+	 * Saves a setlist. With `path` `null`, creates a new `.jset` named after it (and gives
+	 * it an id if `id` is empty).
+	 */
+	saveSetlist: (path: string | null, setlist: Setlist_Deserialize, options?: InvokeOptions) => typedError<SavedSetlist_Serialize, CommandError>(__TAURI_INVOKE("save_setlist", { path, setlist }, options)),
+};
+
+/** Events */
+export const events = {
+	libraryChanged: makeEvent<LibraryChanged, LibraryChanged>("library-changed"),
 };
 
 /** Built-in Tauri events */
@@ -79,6 +111,20 @@ export type ChordEvent = {
  */
 export type ChordId = string;
 
+/**  Why a command failed. `kind` tells the UI what to do; `message` is for people. */
+export type CommandError = 
+/**  No library folder has been chosen yet. */
+{ kind: "no_library" } | 
+/**
+ *  The song has validation errors and was not saved. `issues` holds every
+ *  problem found, warnings included.
+ */
+{ kind: "invalid"; message: string; issues: Issue[] } | 
+/**  The path isn't a file of the right type inside the library folder. */
+{ kind: "outside_library"; message: string } | 
+/**  Anything else (I/O, a broken file, the index). */
+{ kind: "failed"; message: string };
+
 export type Ending = Ending_Serialize | Ending_Deserialize;
 
 export type Ending_Deserialize = {
@@ -90,11 +136,41 @@ export type Ending_Serialize = {
 };
 
 /**
+ *  The distinct values in the index, for filter menus: one entry per value ignoring
+ *  case, sorted case-insensitively; empty values are left out.
+ */
+export type Facets = {
+	keys: string[],
+	styles: string[],
+	tags: string[],
+};
+
+/**  One problem, located by a JSON-style path such as `sections.A.bars[2].chords[0]`. */
+export type Issue = {
+	severity: Severity,
+	path: string,
+	message: string,
+};
+
+/**
  *  TypeScript shape of arbitrary JSON, for fields held as [`Value`]. specta's own
  *  mapping of `Value` is refused by the exporter because a JSON number may be an `i64`;
  *  JavaScript reads every JSON number as a `number` anyway.
  */
 export type JsonValue = null | boolean | number | null | string | JsonValue[] | { [key in string]: JsonValue };
+
+/**
+ *  Sent after files in the library folder changed outside the app and the index caught
+ *  up. The UI should re-run its song and setlist queries.
+ */
+export type LibraryChanged = {
+	root: string,
+};
+
+/**  The library folder that is open. */
+export type LibraryInfo = {
+	root: string,
+};
 
 export type Meta = Meta_Serialize | Meta_Deserialize;
 
@@ -124,6 +200,21 @@ export type Meta_Serialize = {
 	tags: string[],
 };
 
+/**  A song created by [`new_song`]. */
+export type NewSong = NewSong_Serialize | NewSong_Deserialize;
+
+/**  A song created by [`new_song`]. */
+export type NewSong_Deserialize = {
+	path: string,
+	song: Song_Deserialize,
+};
+
+/**  A song created by [`new_song`]. */
+export type NewSong_Serialize = {
+	path: string,
+	song: Song_Serialize,
+};
+
 /**  Versions of the app shell and every guidetone crate it links. */
 export type PingResponse = {
 	app: string,
@@ -131,6 +222,21 @@ export type PingResponse = {
 	chart_model: string,
 	chart_io: string,
 	library: string,
+};
+
+/**  A setlist as saved by [`save_setlist`]. */
+export type SavedSetlist = SavedSetlist_Serialize | SavedSetlist_Deserialize;
+
+/**  A setlist as saved by [`save_setlist`]. */
+export type SavedSetlist_Deserialize = {
+	path: string,
+	setlist: Setlist_Deserialize,
+};
+
+/**  A setlist as saved by [`save_setlist`]. */
+export type SavedSetlist_Serialize = {
+	path: string,
+	setlist: Setlist_Serialize,
 };
 
 export type Section = Section_Serialize | Section_Deserialize;
@@ -157,7 +263,124 @@ export type Section_Serialize = {
 	endings: Ending_Serialize[],
 };
 
+export type Setlist = Setlist_Serialize | Setlist_Deserialize;
+
+export type SetlistEntry = {
+	/**  The `id` of the song (not its path). */
+	song_id: string,
+};
+
+/**  One `.jset` file found in the library folder. */
+export type SetlistFile = SetlistFile_Serialize | SetlistFile_Deserialize;
+
+/**  One `.jset` file found in the library folder. */
+export type SetlistFile_Deserialize = {
+	path: string,
+	/**  `None` if the file couldn't be loaded; see `error`. */
+	setlist?: Setlist_Deserialize | null,
+	error?: string | null,
+};
+
+/**  One `.jset` file found in the library folder. */
+export type SetlistFile_Serialize = {
+	path: string,
+	/**  `None` if the file couldn't be loaded; see `error`. */
+	setlist: Setlist_Serialize | null,
+	error: string | null,
+};
+
+export type Setlist_Deserialize = {
+	schema_version: number,
+	/**  UUID v4, created by the caller. */
+	id: string,
+	name?: string,
+	/**  Songs in playing order. The same song may appear more than once. */
+	songs?: SetlistEntry[],
+};
+
+export type Setlist_Serialize = {
+	schema_version: number,
+	/**  UUID v4, created by the caller. */
+	id: string,
+	name: string,
+	/**  Songs in playing order. The same song may appear more than once. */
+	songs: SetlistEntry[],
+};
+
+export type Severity = "error" | "warning";
+
 export type Song = Song_Serialize | Song_Deserialize;
+
+/**
+ *  Narrows [`Index::list`] beyond the free-text query. Every field that is set must
+ *  match (case-insensitively for ASCII); the default matches everything.
+ */
+export type SongFilters = SongFilters_Serialize | SongFilters_Deserialize;
+
+/**
+ *  Narrows [`Index::list`] beyond the free-text query. Every field that is set must
+ *  match (case-insensitively for ASCII); the default matches everything.
+ */
+export type SongFilters_Deserialize = {
+	/**  The song's key, exactly as written (`"G minor"`). */
+	key?: string | null,
+	style?: string | null,
+	/**  The song must have every one of these tags. */
+	tags?: string[],
+};
+
+/**
+ *  Narrows [`Index::list`] beyond the free-text query. Every field that is set must
+ *  match (case-insensitively for ASCII); the default matches everything.
+ */
+export type SongFilters_Serialize = {
+	/**  The song's key, exactly as written (`"G minor"`). */
+	key: string | null,
+	style: string | null,
+	/**  The song must have every one of these tags. */
+	tags: string[],
+};
+
+/**  One indexed song file. */
+export type SongSummary = SongSummary_Serialize | SongSummary_Deserialize;
+
+/**  One indexed song file. */
+export type SongSummary_Deserialize = {
+	path: string,
+	/**  `None` when the file couldn't be loaded; see `error`. */
+	song_id?: string | null,
+	title: string,
+	composer: string,
+	key: string,
+	style: string,
+	tempo?: number | null,
+	time_signature: string,
+	tags: string[],
+	/**
+	 *  Why the file couldn't be loaded, if it couldn't. Broken files stay listed so the
+	 *  user can see and fix them.
+	 */
+	error?: string | null,
+};
+
+/**  One indexed song file. */
+export type SongSummary_Serialize = {
+	path: string,
+	/**  `None` when the file couldn't be loaded; see `error`. */
+	song_id: string | null,
+	title: string,
+	composer: string,
+	key: string,
+	style: string,
+	tempo: number | null,
+	time_signature: string,
+	tags: string[],
+	/**
+	 *  Why the file couldn't be loaded, if it couldn't. Broken files stay listed so the
+	 *  user can see and fix them.
+	 */
+	error: string | null,
+};
 
 export type Song_Deserialize = {
 	schema_version: number,
@@ -190,6 +413,15 @@ export type Song_Serialize = {
 };
 
 /* Tauri Specta runtime */
+async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {
+    try {
+        return { status: "ok", data: await result };
+    } catch (e) {
+        if (e instanceof Error) throw e;
+        return { status: "error", error: e as any };
+    }
+}
+
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;
 
 type EventEmitTo<T> = [T] extends [null] ? (target: __TAURI_EVENT.EventTarget | string) => Promise<void> : (target: __TAURI_EVENT.EventTarget | string, payload: T) => Promise<void>;

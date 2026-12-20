@@ -1,55 +1,60 @@
 import { useEffect, useState } from "react";
-import { commands, type PingResponse } from "./generated/bindings";
+import { commands } from "./generated/bindings";
+import { LibraryView } from "./LibraryView";
+import { errorMessage, type LibraryInfo } from "./model";
+import { Versions } from "./Versions";
 import "./App.css";
 
-type PingState =
-  | { status: "loading" }
-  | { status: "ok"; data: PingResponse }
-  | { status: "error"; message: string };
-
-const ROWS: readonly { key: keyof PingResponse; label: string }[] = [
-  { key: "app", label: "guidetone-app" },
-  { key: "theory_core", label: "guidetone-theory-core" },
-  { key: "chart_model", label: "guidetone-chart-model" },
-  { key: "chart_io", label: "guidetone-chart-io" },
-  { key: "library", label: "guidetone-library" },
-];
-
 function App() {
-  const [ping, setPing] = useState<PingState>({ status: "loading" });
+  // `undefined` while asking Rust which folder (if any) is open.
+  const [library, setLibrary] = useState<LibraryInfo | null | undefined>(undefined);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     commands
-      .ping()
-      .then((data) => {
-        if (!cancelled) setPing({ status: "ok", data });
+      .currentLibrary()
+      .then((info) => {
+        if (!cancelled) setLibrary(info);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setPing({ status: "error", message: String(err) });
+        if (!cancelled) setError(String(err));
       });
     return () => {
       cancelled = true;
     };
   }, []);
 
+  const chooseFolder = async () => {
+    const result = await commands.chooseLibraryFolder();
+    if (result.status === "error") {
+      setError(errorMessage(result.error));
+    } else if (result.data) {
+      setError(null);
+      setLibrary(result.data);
+    }
+  };
+
   return (
     <main className="container">
-      <h1>Guidetone</h1>
-      {ping.status === "loading" && <p>Connecting to core…</p>}
-      {ping.status === "error" && <p role="alert">Core unavailable: {ping.message}</p>}
-      {ping.status === "ok" && (
-        <table aria-label="Crate versions">
-          <tbody>
-            {ROWS.map(({ key, label }) => (
-              <tr key={key}>
-                <th scope="row">{label}</th>
-                <td>{ping.data[key]}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <header>
+        <h1>Guidetone</h1>
+        <div className="folder">
+          {library && <span title={library.root}>{library.root}</span>}
+          <button type="button" onClick={() => void chooseFolder()}>
+            {library ? "Change folder…" : "Choose folder…"}
+          </button>
+        </div>
+      </header>
+      {error && <p role="alert">{error}</p>}
+      {library === null && <p>Choose the folder that holds your .jchart songs to get started.</p>}
+      {library && <LibraryView key={library.root} root={library.root} />}
+      <footer>
+        <details>
+          <summary>About</summary>
+          <Versions />
+        </details>
+      </footer>
     </main>
   );
 }
