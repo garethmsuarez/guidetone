@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { chordBoxLayout } from "./chordBox";
-import { isBlack, keyboardLayout, midiName } from "./keyboard";
+import { chordBoxLayout } from "./chordBoxLayout";
+import { isBlack, keyboardLayout, midiName } from "./keyboardLayout";
 
 const STANDARD = [40, 45, 50, 55, 59, 64];
 

@@ -1,4 +1,4 @@
-import { LABEL_ROW, WHITE_HEIGHT, keyboardLayout } from "./keyboard";
+import { LABEL_ROW, WHITE_HEIGHT, keyboardLayout } from "./keyboardLayout";
 
 interface Props {
   notes: readonly number[];

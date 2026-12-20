@@ -1,4 +1,4 @@
-import { chordBoxLayout, type ChordBoxInput } from "./chordBox";
+import { chordBoxLayout, type ChordBoxInput } from "./chordBoxLayout";
 
 /** A guitar chord box: strings, frets, finger dots, barre, x/o and degrees. */
 export function ChordBox({ label, ...input }: ChordBoxInput & { label: string }) {
