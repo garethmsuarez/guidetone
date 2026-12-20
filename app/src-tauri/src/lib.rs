@@ -42,6 +42,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::format_bar,
             commands::song_to_text,
             commands::song_from_text,
+            commands::chord_voicings,
         ])
         .events(collect_events![LibraryChanged])
 }

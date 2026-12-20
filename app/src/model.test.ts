@@ -36,7 +36,9 @@ describe("generated song types", () => {
           endings: [],
         },
       },
-      voicing_overrides: { k3f9x2qa: { piano: "rootless-a", notes: [60, 64] } },
+      voicing_overrides: {
+        k3f9x2qa: { piano: { notes: [52, 55, 59, 62], template: "rootless_a" } },
+      },
     } satisfies Song;
     expect(chords(song).map((c) => c.symbol)).toEqual(["Cmaj7"]);
   });

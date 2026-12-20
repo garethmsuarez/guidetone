@@ -23,8 +23,14 @@ interface Selection {
 
 const NONE: Selection = { bar: null, editing: false };
 
+interface Props {
+  song: Song;
+  /** Told the selected bar whenever it changes (null: none). */
+  onSelectBar?: (bar: BarRef | null) => void;
+}
+
 /** The open song as a lead-sheet chord chart; click a bar to type its chords. */
-export function ChartView({ song }: { song: Song }) {
+export function ChartView({ song, onSelectBar }: Props) {
   const majorSeventh = useChartSettings((s) => s.majorSeventh);
   const setMajorSeventh = useChartSettings((s) => s.setMajorSeventh);
   const edit = useDocument((s) => s.edit);
@@ -47,6 +53,13 @@ export function ChartView({ song }: { song: Song }) {
   const selected = selection.bar && barAt(song, selection.bar) ? selection.bar : null;
   const editing = selected !== null && selection.editing;
   const editingBox = editing ? bars.find((b) => sameBar(b.bar, selected)) : undefined;
+
+  const selectedKey = selected ? barKey(selected) : null;
+  useEffect(() => {
+    onSelectBar?.(selected);
+    // `selectedKey` stands for `selected` (a new object each render).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedKey, onSelectBar]);
 
   // After the keyboard ends editing, focus goes back to the bar.
   const refocus = useRef(false);

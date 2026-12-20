@@ -5,7 +5,7 @@
 //!   forms b9 #9 and b13) wherever the symbol doesn't already say which. A plain `C7`
 //!   allows all six; `C7b9` allows b9 but not 9 or #9; `C7#5` takes b13 as its #5;
 //!   `C7alt` keeps exactly b9 #9 #11 b13.
-//! - **Major 7th / major 6th**: 9 and #11.
+//! - **Major 7th**: 9, #11 and 13. **Major 6th**: 9 and #11 (its 6th is the 13).
 //! - **Minor 7th / minor 6th / minor-major 7th**: 9 and 11.
 //! - **Half-diminished** (`ø7`, and `m7b5`, which lead sheets use for the same chord):
 //!   11 (a natural 9 only when written).
@@ -105,6 +105,9 @@ impl Palette {
             }
             if !any(11) && !has(i(5, -1)) {
                 allow(i(11, 1), &mut tensions);
+            }
+            if !any(13) && !any(6) && !has(i(5, 1)) {
+                allow(i(13, 0), &mut tensions);
             }
         } else if minor && seventh.is_some() {
             if !any(9) {
@@ -238,7 +241,7 @@ mod tests {
 
     #[test]
     fn other_functions() {
-        assert_eq!(names(&palette("Cmaj7").tensions), ["9", "#11"]);
+        assert_eq!(names(&palette("Cmaj7").tensions), ["9", "#11", "13"]);
         assert_eq!(names(&palette("C6").tensions), ["9", "#11"]);
         assert_eq!(names(&palette("Cm7").tensions), ["9", "11"]);
         assert_eq!(names(&palette("Cm6").tensions), ["9", "11"]);

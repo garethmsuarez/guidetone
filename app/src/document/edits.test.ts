@@ -12,13 +12,20 @@ import {
   newChordId,
   nextSectionKey,
   parseForm,
+  pinVoicing,
   previousBar,
   removeEnding,
   removeSection,
   renameSectionKey,
   setBarChords,
+  unpinVoicing,
 } from "./edits";
 import type { BarRef } from "../barRef";
+
+/** A pinned piano voicing. */
+function pin(notes: number[]) {
+  return { piano: { notes } };
+}
 
 function song(): Song {
   return {
@@ -42,7 +49,7 @@ function song(): Song {
       },
       B: { label: "Bridge", bars: [{ chords: [] }], endings: [] },
     },
-    voicing_overrides: { aaaaaaa1: { piano: "shell" }, aaaaaaa3: { piano: "drop2" } },
+    voicing_overrides: { aaaaaaa1: pin([53, 57, 63]), aaaaaaa3: pin([50, 55, 58, 62]) },
   };
 }
 
@@ -66,7 +73,7 @@ describe("song edits", () => {
       setBarChords(d, A0, [{ symbol: "Cm9", beats: 4 }]);
     });
     expect(next.sections.A?.bars[0]?.chords).toEqual([{ id: "aaaaaaa0", symbol: "Cm9", beats: 4 }]);
-    expect(next.voicing_overrides).toEqual({ aaaaaaa3: { piano: "drop2" } });
+    expect(next.voicing_overrides).toEqual({ aaaaaaa3: pin([50, 55, 58, 62]) });
 
     const more = produce(next, (d) => {
       setBarChords(d, A0, [
@@ -105,7 +112,7 @@ describe("song edits", () => {
     });
     expect(symbols(s, A0)).toEqual(["Bbmaj7", ""]);
     expect(symbols(s, { section: "A", ending: 0 })).toEqual(["G7", ""]);
-    expect(s.voicing_overrides).toEqual({ aaaaaaa3: { piano: "drop2" } });
+    expect(s.voicing_overrides).toEqual({ aaaaaaa3: pin([50, 55, 58, 62]) });
   });
 
   it("finds the bar % repeats, including across into an ending", () => {
@@ -145,11 +152,28 @@ describe("song edits", () => {
       removeEnding(d, "A", 0);
     });
     expect(s.sections.A?.endings).toEqual([{ bars: [{ chords: [] }] }]);
-    expect(s.voicing_overrides).toEqual({ aaaaaaa1: { piano: "shell" } });
+    expect(s.voicing_overrides).toEqual({ aaaaaaa1: pin([53, 57, 63]) });
   });
 
   it("parses a typed form", () => {
     expect(parseForm(" A  A B ", song())).toEqual({ status: "ok", form: ["A", "A", "B"] });
     expect(parseForm("A X Y X", song())).toEqual({ status: "error", unknown: ["X", "Y"] });
+  });
+
+  it("pins and unpins per instrument, keeping the other", () => {
+    const guitar = { frets: [null, 3, 5, 3, 4, null], tuning: [40, 45, 50, 55, 59, 64], capo: 0 };
+    let s = produce(song(), (d) => {
+      pinVoicing(d, "aaaaaaa1", { guitar });
+    });
+    expect(s.voicing_overrides.aaaaaaa1).toEqual({ piano: { notes: [53, 57, 63] }, guitar });
+    s = produce(s, (d) => {
+      unpinVoicing(d, "aaaaaaa1", "piano");
+    });
+    expect(s.voicing_overrides.aaaaaaa1).toEqual({ guitar });
+    s = produce(s, (d) => {
+      unpinVoicing(d, "aaaaaaa1", "guitar");
+      unpinVoicing(d, "nothing0", "guitar");
+    });
+    expect(s.voicing_overrides.aaaaaaa1).toBeUndefined();
   });
 });

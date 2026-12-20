@@ -15,10 +15,10 @@ folder, and paste the prompts below one phase at a time. Review and commit after
 | 3 Chart model + text format | ✅ Done | `3777a27`, `0fa55c3`, `fdb3679` |
 | 4 Library + commands | ✅ Done (folder picker checked by hand) | `3a8bbc1`, `6e6e374` |
 | 5 Editor + rendering | ✅ Done (store, shell, chart rendering, editing, text mode) | `81392f6`, `8cf1012`, `567e422`, `7a72af1` |
-| 6 Voicings + fingerings | 🟡 Steps 1–2 of 4 done (piano voicings, guitar fingerings) | `598fe81`, *(uncommitted)* |
+| 6 Voicings + fingerings | 🟡 Steps 1–3 of 4 done (piano, guitar, diagram panel and pins) | `598fe81`, `87ad83f`, *(uncommitted)* |
 | 7–9 | ⬜ Not started | n/a |
 
-**Next up:** phase 6, step 3: the `voicings` command and the diagram panel. Each phase below has a
+**Next up:** phase 6, step 4: inline diagrams under the chart. Each phase below has a
 **Status** note listing what's done, what differs from the prompt, and what's missing.
 
 ### Decisions made along the way
@@ -402,7 +402,7 @@ Not planned yet:
 **Done when:** every fixture chord shows at least one playable guitar fingering and piano
 voicing; proptests assert required tones and span limits.
 
-**Status: 🟡 In progress, steps 1–2 of 4 done.**
+**Status: 🟡 In progress, steps 1–3 of 4 done.**
 
 Steps:
 1. Piano voicings in `theory-core`.
@@ -478,6 +478,46 @@ Step 2, guitar fingerings (`crates/theory-core/src/voicing/guitar.rs`):
     string count, roles, allowed tones, bass, tensions, fingers. 128 cases by default;
     `PROPTEST_CASES` raises it.
   - Every fixture chord has a guitar fingering.
+
+Step 3, the command, diagram panel and pins:
+- **Pins are typed** (`chart-model/src/pin.rs`): `VoicingPin { piano, guitar }`,
+  `PianoPin { notes, template }`, `GuitarPin { frets, tuning, capo }`. Unknown fields
+  are kept at each level.
+  - `voicing_overrides` is now `BTreeMap<ChordId, VoicingPin>`, so TS gets real types;
+    the `JsonValue` stand-in is gone.
+  - Malformed pins are validation errors: empty or unordered notes, frets that don't
+    match the tuning, nothing sounding.
+  - The format is documented in CLAUDE.md.
+- **`theory-core` additions:**
+  - `check_notes(chord, notes)` names each note's degree and lists plain problems ("has
+    A, which G7#9 doesn't allow", "has no 3rd", "doesn't have E in the bass").
+  - `fingering_from_frets` rebuilds a pinned fingering.
+  - Major 7ths now allow 13, per CLAUDE.md.
+- **`chord_voicings(song, chord_id, settings)`** in `chart-model/src/voicings.rs`
+  (chart-model now depends on theory-core; both stay wasm-clean):
+  - Finds the chord before in playing order (form and endings rule). Its pin, or else
+    its best voicing, is the "previous" the ranking leads from.
+  - Returns display-ready views (notes, degrees, names; guitar frets, fingers, barre,
+    position) and the chord's pin.
+  - The pin is always in the list (first if the generator wouldn't produce it), with
+    its problems.
+  - Exposed as the `chord_voicings` command.
+- **UI** (`app/src/voicing/`):
+  - Pure layouts: `keyboardLayout` (whole octaves, at least two; labels drop a row when
+    neighbours collide) and `chordBoxLayout` (from the nut when the shape fits five
+    frets, else "Nfr"; x/o, fingers, barre, degrees looked up per string).
+  - SVG renderers `Keyboard` and `ChordBox`.
+  - `VoicingPanel` in the side column, above Form and sections, for the selected bar:
+    - chord tabs when a bar has several chords;
+    - a Piano/Guitar switch, and capo for guitar (kept in local storage);
+    - "leading from Dm7";
+    - ‹ › (or ←/→) through the ranked list;
+    - "Pin this voicing" / "Unpin" / "Show pinned", each one undo step;
+    - a warning with Unpin when the pin no longer fits.
+  - The panel keeps showing the voicing you chose as the list re-ranks.
+- **Not yet:** piano range and guitar tuning aren't editable in the UI (defaults E2–C6
+  and standard tuning; capo is).
+- Checked visually: keyboard and chord boxes rendered to images (headless Firefox).
 
 ---
 

@@ -14,9 +14,11 @@ pub use chord::{ChordParts, ChordSymbol, ParseError, ParseErrorKind};
 pub use interval::Interval;
 pub use pitch::{Letter, NoteName, PitchClass, PitchClassSet};
 pub use voicing::guitar::{
-    Barre, GuitarFingering, GuitarOptions, Role, STANDARD_TUNING, guitar_fingerings,
+    Barre, GuitarFingering, GuitarOptions, Role, STANDARD_TUNING, fingering_from_frets,
+    guitar_fingerings,
 };
 pub use voicing::piano::{PianoOptions, PianoTemplate, PianoVoicing, piano_voicings};
+pub use voicing::{NotesCheck, check_notes};
 
 /// Version of this crate, from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

@@ -10,6 +10,7 @@ use serde_json::Value;
 
 use crate::CURRENT_SCHEMA_VERSION;
 use crate::id::ChordId;
+use crate::pin::VoicingPin;
 
 /// Unknown fields, preserved on round trip.
 ///
@@ -17,22 +18,6 @@ use crate::id::ChordId;
 /// siblings of the known fields, and survive edits that copy objects (Immer), so the
 /// frontend keeps them without seeing them; typos in known field names stay type errors.
 pub type Extra = BTreeMap<String, Value>;
-
-/// TypeScript shape of arbitrary JSON, for fields held as [`Value`]. specta's own
-/// mapping of `Value` is refused by the exporter because a JSON number may be an `i64`;
-/// JavaScript reads every JSON number as a `number` anyway.
-#[cfg(feature = "specta")]
-#[derive(Serialize, specta::Type)]
-#[serde(untagged)]
-#[allow(dead_code)] // never built: it only describes `Value` to specta
-pub enum JsonValue {
-    Null,
-    Bool(bool),
-    Number(f64),
-    String(String),
-    Array(Vec<JsonValue>),
-    Object(BTreeMap<String, JsonValue>),
-}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -47,11 +32,10 @@ pub struct Song {
     pub form: Vec<String>,
     #[serde(default)]
     pub sections: BTreeMap<String, Section>,
-    /// Per-chord voicing choices, keyed by chord-event id. Kept apart from the harmony so
-    /// the chords can change without losing them. The value shape is not defined yet.
+    /// Pinned voicings, keyed by chord-event id. Kept apart from the harmony so the
+    /// chords can change without losing them. See [`VoicingPin`].
     #[serde(default)]
-    #[cfg_attr(feature = "specta", specta(type = BTreeMap<ChordId, JsonValue>))]
-    pub voicing_overrides: BTreeMap<ChordId, Value>,
+    pub voicing_overrides: BTreeMap<ChordId, VoicingPin>,
     #[serde(flatten)]
     #[cfg_attr(feature = "specta", specta(skip))]
     pub extra: Extra,

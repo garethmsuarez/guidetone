@@ -4,8 +4,8 @@
 use std::path::PathBuf;
 
 use guidetone_chart_model::{
-    BarCell, BarChord, ChordId, Issue, Setlist, Song, TimeSignature, format_bar_cell,
-    parse_bar_cell,
+    BarCell, BarChord, ChordId, ChordVoicings, Issue, Setlist, Song, TimeSignature,
+    VoicingSettings, format_bar_cell, parse_bar_cell,
 };
 use guidetone_library::{Facets, SetlistFile, SongFilters, SongSummary};
 use guidetone_theory_core::{ChordParts, ChordSymbol};
@@ -260,4 +260,11 @@ pub fn song_from_text(song: Song, text: String) -> TextApplied {
             message: e.kind.to_string(),
         },
     }
+}
+
+/// Ranked voicings for one chord of the open song, leading from the chord before it in
+/// playing order, with the chord's pin (if any) listed and checked.
+#[tauri::command]
+pub fn chord_voicings(song: Song, chord_id: ChordId, settings: VoicingSettings) -> ChordVoicings {
+    guidetone_chart_model::chord_voicings(&song, &chord_id, &settings)
 }

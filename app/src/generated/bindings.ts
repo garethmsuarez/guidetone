@@ -56,6 +56,11 @@ export const commands = {
 	 * expected answer while typing, not a command error.
 	 */
 	songFromText: (song: Song_Deserialize, text: string, options?: InvokeOptions) => __TAURI_INVOKE<TextApplied_Serialize>("song_from_text", { song, text }, options),
+	/**
+	 * Ranked voicings for one chord of the open song, leading from the chord before it in
+	 * playing order, with the chord's pin (if any) listed and checked.
+	 */
+	chordVoicings: (song: Song_Deserialize, chordId: ChordId, settings: VoicingSettings, options?: InvokeOptions) => __TAURI_INVOKE<ChordVoicings_Serialize>("chord_voicings", { song, chordId, settings }, options),
 };
 
 /** Events */
@@ -123,6 +128,13 @@ export type Bar_Deserialize = {
 export type Bar_Serialize = {
 	/**  Empty means a bar with no chord written (e.g. a sketch, or N.C.). */
 	chords: ChordEvent[],
+};
+
+export type BarreView = {
+	fret: number,
+	/**  String indexes (lowest string = 0) the barre covers, inclusive. */
+	from: number,
+	to: number,
 };
 
 export type ChordEvent = {
@@ -210,6 +222,27 @@ export type ChordParts_Serialize = {
 	notes: string[],
 };
 
+/**  The answer to [`chord_voicings`]. */
+export type ChordVoicings = ChordVoicings_Serialize | ChordVoicings_Deserialize;
+
+/**  The answer to [`chord_voicings`]. */
+export type ChordVoicings_Deserialize = { kind: "piano"; symbol: string; 
+/**  The chord the suggestions lead from, if any. */
+previous?: string | null; 
+/**  Best first; the pin, if any, is always in the list. */
+voicings: PianoView_Deserialize[]; pinned?: PinnedInfo | null } | { kind: "guitar"; symbol: string; previous?: string | null; voicings: GuitarView_Deserialize[]; pinned?: PinnedInfo | null } | 
+/**  No such chord, or its symbol can't be read. */
+{ kind: "error"; message: string };
+
+/**  The answer to [`chord_voicings`]. */
+export type ChordVoicings_Serialize = { kind: "piano"; symbol: string; 
+/**  The chord the suggestions lead from, if any. */
+previous: string | null; 
+/**  Best first; the pin, if any, is always in the list. */
+voicings: PianoView_Serialize[]; pinned: PinnedInfo | null } | { kind: "guitar"; symbol: string; previous: string | null; voicings: GuitarView_Serialize[]; pinned: PinnedInfo | null } | 
+/**  No such chord, or its symbol can't be read. */
+{ kind: "error"; message: string };
+
 /**  Why a command failed. `kind` tells the UI what to do; `message` is for people. */
 export type CommandError = 
 /**  No library folder has been chosen yet. */
@@ -244,19 +277,71 @@ export type Facets = {
 	tags: string[],
 };
 
+export type GuitarPin = GuitarPin_Serialize | GuitarPin_Deserialize;
+
+export type GuitarPin_Deserialize = {
+	/**  Per string, lowest first: `None` muted, else the fret above the capo. */
+	frets: (number | null)[],
+	/**  Open-string MIDI notes the frets are for, lowest string first. */
+	tuning: number[],
+	capo?: number,
+};
+
+export type GuitarPin_Serialize = {
+	/**  Per string, lowest first: `None` muted, else the fret above the capo. */
+	frets: (number | null)[],
+	/**  Open-string MIDI notes the frets are for, lowest string first. */
+	tuning: number[],
+	capo: number,
+};
+
+/**  A guitar fingering, ready to draw. */
+export type GuitarView = GuitarView_Serialize | GuitarView_Deserialize;
+
+/**  A guitar fingering, ready to draw. */
+export type GuitarView_Deserialize = {
+	/**  The shape as tab, lowest string first: `x3545x`, `(10)` for frets above 9. */
+	label: string,
+	/**  Per string: `None` muted, else the fret above the capo. */
+	frets: (number | null)[],
+	/**  Per string: `None` muted or open, else the finger (1–4). */
+	fingers: (number | null)[],
+	barre?: BarreView | null,
+	tuning: number[],
+	capo: number,
+	/**  Sounding MIDI notes, lowest first. */
+	notes: number[],
+	degrees: string[],
+	names: string[],
+	/**  Lowest fretted fret (1 for open shapes): where the chord box starts. */
+	position: number,
+};
+
+/**  A guitar fingering, ready to draw. */
+export type GuitarView_Serialize = {
+	/**  The shape as tab, lowest string first: `x3545x`, `(10)` for frets above 9. */
+	label: string,
+	/**  Per string: `None` muted, else the fret above the capo. */
+	frets: (number | null)[],
+	/**  Per string: `None` muted or open, else the finger (1–4). */
+	fingers: (number | null)[],
+	barre: BarreView | null,
+	tuning: number[],
+	capo: number,
+	/**  Sounding MIDI notes, lowest first. */
+	notes: number[],
+	degrees: string[],
+	names: string[],
+	/**  Lowest fretted fret (1 for open shapes): where the chord box starts. */
+	position: number,
+};
+
 /**  One problem, located by a JSON-style path such as `sections.A.bars[2].chords[0]`. */
 export type Issue = {
 	severity: Severity,
 	path: string,
 	message: string,
 };
-
-/**
- *  TypeScript shape of arbitrary JSON, for fields held as [`Value`]. specta's own
- *  mapping of `Value` is refused by the exporter because a JSON number may be an `i64`;
- *  JavaScript reads every JSON number as a `number` anyway.
- */
-export type JsonValue = null | boolean | number | null | string | JsonValue[] | { [key in string]: JsonValue };
 
 /**
  *  Sent after files in the library folder changed outside the app and the index caught
@@ -343,6 +428,53 @@ canonical: string } | { status: "error"; message: string;
 /**  Index of the offending character (in chars, not bytes). */
 position: number };
 
+export type PianoPin = PianoPin_Serialize | PianoPin_Deserialize;
+
+export type PianoPin_Deserialize = {
+	/**  MIDI notes, lowest first. */
+	notes: number[],
+	/**  The template it came from (`rootless_a`, `drop2`, …), for display only. */
+	template?: string | null,
+};
+
+export type PianoPin_Serialize = {
+	/**  MIDI notes, lowest first. */
+	notes: number[],
+	/**  The template it came from (`rootless_a`, `drop2`, …), for display only. */
+	template?: string,
+};
+
+/**  A piano voicing, ready to draw. */
+export type PianoView = PianoView_Serialize | PianoView_Deserialize;
+
+/**  A piano voicing, ready to draw. */
+export type PianoView_Deserialize = {
+	/**  "Rootless A", "Drop 2 · b7 on top", or "Pinned". */
+	label: string,
+	/**  Template id (`rootless_a`, …), if known. */
+	template?: string | null,
+	/**  MIDI notes, lowest first. */
+	notes: number[],
+	/**  What each note is in the chord (`3`, `b7`, `9`). */
+	degrees: string[],
+	/**  Each note spelled from the root. */
+	names: string[],
+};
+
+/**  A piano voicing, ready to draw. */
+export type PianoView_Serialize = {
+	/**  "Rootless A", "Drop 2 · b7 on top", or "Pinned". */
+	label: string,
+	/**  Template id (`rootless_a`, …), if known. */
+	template: string | null,
+	/**  MIDI notes, lowest first. */
+	notes: number[],
+	/**  What each note is in the chord (`3`, `b7`, `9`). */
+	degrees: string[],
+	/**  Each note spelled from the root. */
+	names: string[],
+};
+
 /**  Versions of the app shell and every guidetone crate it links. */
 export type PingResponse = {
 	app: string,
@@ -350,6 +482,13 @@ export type PingResponse = {
 	chart_model: string,
 	chart_io: string,
 	library: string,
+};
+
+/**  Where the chord's pin is in the list, and what (if anything) is wrong with it. */
+export type PinnedInfo = {
+	index: number,
+	/**  Plain sentences; empty when the pin fits the chord as written now. */
+	problems: string[],
 };
 
 /**  A setlist as saved by [`save_setlist`]. */
@@ -519,10 +658,10 @@ export type Song_Deserialize = {
 	form?: string[],
 	sections?: { [key in string]: Section_Deserialize },
 	/**
-	 *  Per-chord voicing choices, keyed by chord-event id. Kept apart from the harmony so
-	 *  the chords can change without losing them. The value shape is not defined yet.
+	 *  Pinned voicings, keyed by chord-event id. Kept apart from the harmony so the
+	 *  chords can change without losing them. See [`VoicingPin`].
 	 */
-	voicing_overrides?: { [key in ChordId]: JsonValue },
+	voicing_overrides?: { [key in ChordId]: VoicingPin_Deserialize },
 };
 
 export type Song_Serialize = {
@@ -534,10 +673,10 @@ export type Song_Serialize = {
 	form: string[],
 	sections: { [key in string]: Section_Serialize },
 	/**
-	 *  Per-chord voicing choices, keyed by chord-event id. Kept apart from the harmony so
-	 *  the chords can change without losing them. The value shape is not defined yet.
+	 *  Pinned voicings, keyed by chord-event id. Kept apart from the harmony so the
+	 *  chords can change without losing them. See [`VoicingPin`].
 	 */
-	voicing_overrides: { [key in ChordId]: JsonValue },
+	voicing_overrides: { [key in ChordId]: VoicingPin_Serialize },
 };
 
 /**  Edited text applied to a song. */
@@ -552,6 +691,27 @@ export type TextApplied_Deserialize = { status: "ok"; song: Song_Deserialize } |
 export type TextApplied_Serialize = { status: "ok"; song: Song_Serialize } | 
 /**  The text can't be read: `line` counts from 1. */
 { status: "error"; line: number; message: string };
+
+export type VoicingPin = VoicingPin_Serialize | VoicingPin_Deserialize;
+
+export type VoicingPin_Deserialize = {
+	piano?: PianoPin_Deserialize | null,
+	guitar?: GuitarPin_Deserialize | null,
+};
+
+export type VoicingPin_Serialize = {
+	piano?: PianoPin_Serialize,
+	guitar?: GuitarPin_Serialize,
+};
+
+/**  Which instrument to voice for, and its settings. */
+export type VoicingSettings = { instrument: "piano"; 
+/**  Lowest and highest MIDI notes to use. */
+low: number; high: number } | { instrument: "guitar"; 
+/**  Open-string MIDI notes, lowest string first. */
+tuning: number[]; capo: number; 
+/**  Most frets one hand position covers. */
+max_span: number };
 
 /* Tauri Specta runtime */
 async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {

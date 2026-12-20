@@ -14,15 +14,18 @@ mod form;
 mod id;
 mod json;
 mod migrate;
+mod pin;
 mod setlist;
 mod song;
 mod text;
 mod time_signature;
 mod validate;
+mod voicings;
 
 pub use form::PlayedBar;
 pub use id::ChordId;
 pub use json::LoadError;
+pub use pin::{GuitarPin, PianoPin, VoicingPin};
 pub use setlist::{CURRENT_SETLIST_SCHEMA_VERSION, Setlist, SetlistEntry};
 pub use song::{Bar, ChordEvent, Ending, Extra, Meta, Section, Song};
 pub use text::{
@@ -31,6 +34,9 @@ pub use text::{
 };
 pub use time_signature::{TimeSignature, TimeSignatureError};
 pub use validate::{Issue, Severity};
+pub use voicings::{
+    BarreView, ChordVoicings, GuitarView, PianoView, PinnedInfo, VoicingSettings, chord_voicings,
+};
 
 /// The `schema_version` this build reads and writes. Every bump needs a migration step
 /// in `migrate.rs`.
@@ -126,7 +132,19 @@ mod tests {
             prop::collection::btree_map("[A-D]", section, 0..4),
             prop::collection::btree_map(
                 "[a-z0-9]{8}".prop_map(ChordId::new),
-                Just(serde_json::json!({ "v": 1 })),
+                (prop::collection::vec(36u8..90, 1..5), extra()).prop_map(|(mut notes, extra)| {
+                    notes.sort_unstable();
+                    notes.dedup();
+                    VoicingPin {
+                        piano: Some(PianoPin {
+                            notes,
+                            template: None,
+                            extra: Extra::new(),
+                        }),
+                        extra,
+                        ..VoicingPin::default()
+                    }
+                }),
                 0..2,
             ),
             extra(),

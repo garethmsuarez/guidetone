@@ -9,6 +9,15 @@
 // saving keeps them.
 import type {
   BarCell,
+  BarreView,
+  ChordVoicings_Serialize,
+  GuitarPin_Serialize,
+  GuitarView_Serialize,
+  PianoPin_Serialize,
+  PianoView_Serialize,
+  PinnedInfo,
+  VoicingPin_Serialize,
+  VoicingSettings,
   BarChord,
   Bar_Serialize,
   ChordEvent,
@@ -17,7 +26,6 @@ import type {
   Ending_Serialize,
   Facets,
   Issue,
-  JsonValue,
   LibraryChanged,
   LibraryInfo,
   Meta_Serialize,
@@ -40,7 +48,16 @@ export type Meta = Meta_Serialize;
 export type Section = Section_Serialize;
 export type Ending = Ending_Serialize;
 export type Bar = Bar_Serialize;
-export type { ChordEvent, ChordId, JsonValue };
+export type { ChordEvent, ChordId };
+
+// Pinned voicings (`voicing_overrides`), and voicings for a chord.
+export type VoicingPin = VoicingPin_Serialize;
+export type PianoPin = PianoPin_Serialize;
+export type GuitarPin = GuitarPin_Serialize;
+export type ChordVoicings = ChordVoicings_Serialize;
+export type PianoView = PianoView_Serialize;
+export type GuitarView = GuitarView_Serialize;
+export type { BarreView, PinnedInfo, VoicingSettings };
 
 // Reading what the user types: one bar (`Cm7(3) F7`) and chord symbols.
 export type ParsedChord = ParsedChord_Serialize;

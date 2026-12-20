@@ -3,7 +3,7 @@
 // Pure apart from `newChordId`'s randomness, so they are easy to test.
 import type { Draft } from "immer";
 import type { BarRef } from "../barRef";
-import type { Bar, BarChord, Section, Song } from "../model";
+import type { Bar, BarChord, GuitarPin, PianoPin, Section, Song } from "../model";
 
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 
@@ -197,4 +197,26 @@ export function parseForm(
   const form = text.split(/\s+/).filter((k) => k !== "");
   const unknown = [...new Set(form.filter((k) => !(k in song.sections)))];
   return unknown.length > 0 ? { status: "error", unknown } : { status: "ok", form };
+}
+
+/** Pins a voicing for one instrument, keeping the chord's pin for the other. */
+export function pinVoicing(
+  draft: Draft<Song>,
+  chordId: string,
+  pin: { piano: PianoPin } | { guitar: GuitarPin },
+) {
+  const current = draft.voicing_overrides[chordId] ?? {};
+  draft.voicing_overrides[chordId] = { ...current, ...pin };
+}
+
+/** Removes one instrument's pin; the entry goes when nothing is left in it. */
+export function unpinVoicing(draft: Draft<Song>, chordId: string, instrument: "piano" | "guitar") {
+  const current = draft.voicing_overrides[chordId];
+  if (!current) return;
+  // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+  delete current[instrument];
+  if (Object.keys(current).length === 0) {
+    // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+    delete draft.voicing_overrides[chordId];
+  }
 }

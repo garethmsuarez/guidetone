@@ -93,7 +93,9 @@ mod tests {
                     "endings": [{ "bars": [], "volta_text": "1." }]
                 }
             },
-            "voicing_overrides": { "aaaaaaaa": { "piano": "rootless-a", "future": 1 } }
+            "voicing_overrides": {
+                "aaaaaaaa": { "piano": { "notes": [60, 64], "hand": "left" }, "future": 1 }
+            }
         });
         let song = Song::from_json(&doc.to_string()).unwrap();
         assert_eq!(

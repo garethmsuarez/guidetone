@@ -75,6 +75,12 @@ Invariants:
 - Store chord **symbols as written**; parse on load. The parser will improve over time.
 - Harmony and voicing choices are separate: `voicing_overrides` is keyed by a stable
   chord-event id, never embedded in the chord.
+- A `voicing_overrides` value is a pin holding the exact notes chosen, either instrument
+  optional: `{"piano": {"notes": [52, 57, 58, 62], "template": "rootless_a"}, "guitar":
+  {"frets": [null, 3, 5, 3, 4, null], "tuning": [40, 45, 50, 55, 59, 64], "capo": 0}}`.
+  Notes are MIDI (middle C = 60); frets go lowest string first, `null` muted, counted
+  from the capo. A pin that no longer fits its chord is shown with a warning, never
+  silently changed. Type: `chart-model/src/pin.rs`.
 - Chord-event `id`: 8 chars of `[a-z0-9]`, unique within the song, created by the app or
   importer (`ChordId::from_random_bytes`); never reused or renumbered.
 - `form` references sections by key; repeats/endings never duplicate bars.

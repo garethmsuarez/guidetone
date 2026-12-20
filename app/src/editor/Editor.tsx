@@ -1,4 +1,6 @@
 import { useState } from "react";
+import type { BarRef } from "../barRef";
+import { VoicingPanel } from "../voicing/VoicingPanel";
 import { useDocument, isDirty } from "../document/store";
 import { ChartView } from "../chart/ChartView";
 import type { Issue } from "../model";
@@ -26,6 +28,7 @@ export function Editor({ status, onSave, onDelete }: Props) {
   const undo = useDocument((s) => s.undo);
   const redo = useDocument((s) => s.redo);
   const [mode, setMode] = useState<"chart" | "text">("chart");
+  const [selectedBar, setSelectedBar] = useState<BarRef | null>(null);
 
   if (!doc) {
     return (
@@ -98,8 +101,11 @@ export function Editor({ status, onSave, onDelete }: Props) {
 
       {mode === "chart" ? (
         <div className="editor-body">
-          <ChartView song={song} />
-          <StructurePanel song={song} />
+          <ChartView song={song} onSelectBar={setSelectedBar} />
+          <div className="editor-side">
+            {selectedBar && <VoicingPanel song={song} bar={selectedBar} />}
+            <StructurePanel song={song} />
+          </div>
         </div>
       ) : (
         <TextView song={song} />

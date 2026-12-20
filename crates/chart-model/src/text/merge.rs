@@ -170,8 +170,15 @@ mod tests {
         .unwrap();
         // a0000000 Cm7, a0000001 F7, a0000002 Bbmaj7, a0000003 Ebmaj7, a0000004 G7, a0000005 Bb6
         for id in ["a0000001", "a0000003"] {
-            song.voicing_overrides
-                .insert(ChordId::new(id), json!({ "piano": id }));
+            let pin = crate::VoicingPin {
+                piano: Some(crate::PianoPin {
+                    notes: vec![60, 64],
+                    template: Some(id.to_owned()),
+                    ..crate::PianoPin::default()
+                }),
+                ..crate::VoicingPin::default()
+            };
+            song.voicing_overrides.insert(ChordId::new(id), pin);
         }
         song.extra.insert("future".into(), json!(1));
         song.sections.get_mut("A").unwrap().bars[1]

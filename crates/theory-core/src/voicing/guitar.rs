@@ -396,6 +396,35 @@ fn check(
     })
 }
 
+/// The fingering these frets make (a pinned fingering, say), checked against `chord`.
+/// Fingers are left out (`None`) if the shape needs more than four.
+pub fn fingering_from_frets(
+    chord: &ChordSymbol,
+    frets: &[Option<u8>],
+    tuning: &[u8],
+    capo: u8,
+) -> (GuitarFingering, super::NotesCheck) {
+    let mut sounding: Vec<u8> = frets
+        .iter()
+        .zip(tuning)
+        .filter_map(|(f, &open)| f.map(|f| open.saturating_add(capo).saturating_add(f)))
+        .collect();
+    sounding.sort_unstable();
+    let check = super::check_notes(chord, &sounding);
+    let (fingers, barre) = assign_fingers(frets).unwrap_or((vec![None; frets.len()], None));
+    let fretted = frets.iter().flatten().copied().filter(|&f| f > 0);
+    let fingering = GuitarFingering {
+        frets: frets.to_vec(),
+        fingers,
+        barre,
+        notes: sounding,
+        tones: check.tones.clone(),
+        names: check.names.clone(),
+        position: fretted.min().unwrap_or(1),
+    };
+    (fingering, check)
+}
+
 type Fingers = (Vec<Option<u8>>, Option<Barre>);
 
 /// Fingers for the fretted notes, or `None` if more than four are needed.

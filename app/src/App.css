@@ -577,6 +577,152 @@ button.link {
   cursor: pointer;
 }
 
+/* Voicings */
+.editor-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.voicing-panel {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem 0.75rem;
+  font-size: 0.9rem;
+}
+
+.voicing-panel h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.chord-tabs,
+.instrument-row,
+.voicing-nav,
+.pin-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+}
+
+.chord-tabs button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.instrument-row .view-switch {
+  margin: 0;
+}
+
+.instrument-row label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.voicing-context {
+  margin: 0.4rem 0;
+}
+
+.voicing-count,
+.voicing-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.voicing-error,
+.pin-problem {
+  color: var(--error);
+  font-size: 0.85rem;
+}
+
+.pinned {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.keyboard,
+.chord-box {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  margin: 0.25rem 0;
+}
+
+.keyboard .white rect {
+  fill: #fff;
+  stroke: #444;
+}
+
+.keyboard .black rect {
+  fill: #222;
+  stroke: #222;
+}
+
+.keyboard rect.active {
+  fill: var(--accent);
+}
+
+.keyboard text {
+  font-size: 9px;
+  text-anchor: middle;
+  fill: currentColor;
+}
+
+.keyboard .key-degree {
+  fill: var(--muted);
+}
+
+.chord-box {
+  max-width: 200px;
+  fill: currentColor;
+  stroke: currentColor;
+}
+
+.chord-box text {
+  stroke: none;
+  font-size: 11px;
+}
+
+.chord-box .string,
+.chord-box .fret {
+  stroke-width: 1;
+}
+
+.chord-box .nut {
+  stroke-width: 4;
+}
+
+.chord-box .open {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.chord-box .muted {
+  font-size: 14px;
+}
+
+.chord-box .dot circle,
+.chord-box .barre {
+  fill: var(--accent);
+  stroke: none;
+}
+
+.chord-box .dot text {
+  fill: #fff;
+  font-weight: 700;
+}
+
+.chord-box .degree,
+.chord-box .position {
+  fill: var(--muted);
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     color: #f6f6f6;

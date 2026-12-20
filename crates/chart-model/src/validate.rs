@@ -103,7 +103,10 @@ impl Song {
                 }
             }
         }
-        for id in self.voicing_overrides.keys() {
+        for (id, pin) in &self.voicing_overrides {
+            for (path, message) in pin.problems() {
+                error(format!("voicing_overrides.{id}.{path}"), message);
+            }
             if !seen.contains(id) {
                 warnings.push((
                     format!("voicing_overrides.{id}"),
@@ -213,7 +216,7 @@ mod tests {
             ..Ending::default()
         });
         s.voicing_overrides
-            .insert(ChordId::new("gone0000"), serde_json::json!({}));
+            .insert(ChordId::new("gone0000"), crate::VoicingPin::default());
         assert_eq!(
             found(&s),
             [
@@ -224,6 +227,28 @@ mod tests {
             ]
         );
         assert!(!s.has_errors());
+    }
+
+    #[test]
+    fn malformed_pins_are_errors() {
+        let mut s = song(vec![bar(&[("aaaaaaaa", "Cm7", 4)])]);
+        s.voicing_overrides.insert(
+            ChordId::new("aaaaaaaa"),
+            crate::VoicingPin {
+                piano: Some(crate::PianoPin {
+                    notes: vec![],
+                    ..crate::PianoPin::default()
+                }),
+                ..crate::VoicingPin::default()
+            },
+        );
+        assert_eq!(
+            found(&s),
+            [(
+                Severity::Error,
+                "voicing_overrides.aaaaaaaa.piano.notes".into()
+            )]
+        );
     }
 
     #[test]
