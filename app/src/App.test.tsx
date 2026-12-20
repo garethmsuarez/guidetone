@@ -73,6 +73,13 @@ describe("App", () => {
     onCommand("list_setlists", () => []);
     onCommand("load_song", () => song);
     onCommand("save_song", () => []);
+    onCommand("parse_chords", (args) =>
+      (args?.symbols as string[]).map(() => ({
+        status: "error",
+        message: "unparsed",
+        position: 0,
+      })),
+    );
   });
 
   it("asks for a folder, then shows the library", async () => {

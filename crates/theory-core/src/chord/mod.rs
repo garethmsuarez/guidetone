@@ -17,11 +17,13 @@
 
 mod display;
 mod parse;
+mod parts;
 
 use std::collections::BTreeSet;
 use std::str::FromStr;
 
 pub use parse::{ParseError, ParseErrorKind};
+pub use parts::ChordParts;
 
 use crate::interval::Interval;
 use crate::pitch::{NoteName, PitchClassSet};

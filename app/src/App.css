@@ -209,8 +209,101 @@ button.danger {
   outline: 2px solid var(--error);
 }
 
-.form-summary h3 {
-  margin: 0;
+/* Chart */
+.chart-options {
+  display: flex;
+  justify-content: flex-end;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.chart-options label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  fill: currentColor;
+  stroke: currentColor;
+}
+
+.chart text {
+  stroke: none;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.chart .title {
+  font-weight: 700;
+}
+
+.chart .subtitle,
+.chart .info {
+  fill: var(--muted);
+}
+
+.chart .jump {
+  font-weight: 700;
+  font-style: italic;
+}
+
+.chart .chord {
+  font-weight: 600;
+}
+
+.chart .chord.invalid {
+  fill: var(--error);
+  text-decoration: underline wavy;
+}
+
+.chart .thin {
+  stroke-width: 1.2;
+}
+
+.chart .thick {
+  stroke-width: 4;
+}
+
+.chart circle {
+  stroke: none;
+}
+
+.chart .repeat-bar {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.chart .volta path {
+  fill: none;
+  stroke-width: 1.2;
+}
+
+.chart .volta text {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.chart .section-label rect {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.chart .section-label text {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.chart .section-label .section-name {
+  font-size: 13px;
+  font-weight: 600;
+  font-style: italic;
+  fill: var(--muted);
 }
 
 table {

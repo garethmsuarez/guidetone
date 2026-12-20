@@ -14,10 +14,10 @@ folder, and paste the prompts below one phase at a time. Review and commit after
 | 2 Chord parsing | ✅ Done; gap: no `cargo doc` examples | `13326ce` |
 | 3 Chart model + text format | ✅ Done | `3777a27`, `0fa55c3`, `fdb3679` |
 | 4 Library + commands | ✅ Done (folder picker checked by hand) | `3a8bbc1`, `6e6e374` |
-| 5 Editor + rendering | 🟡 Step 1 of 4 done (store, undo/redo, shell) | *(uncommitted)* |
+| 5 Editor + rendering | 🟡 Steps 1–2 of 4 done (store, shell, chart rendering) | `81392f6`, *(uncommitted)* |
 | 6–9 | ⬜ Not started | n/a |
 
-**Next up:** phase 5, step 2: the SVG chart renderer. Phase 5 runs in four steps:
+**Next up:** phase 5, step 3: editing bars, sections and form. Phase 5 runs in four steps:
 1. Store and app shell.
 2. Chart rendering.
 3. Bar, section and form editing.
@@ -275,7 +275,7 @@ Differences:
 
 **Done when:** I can create, edit, and save a full tune without touching JSON.
 
-**Status: 🟡 In progress, step 1 of 4 done.**
+**Status: 🟡 In progress, steps 1–2 of 4 done.**
 
 Step 1, store and app shell:
 - **Store:** Zustand + Immer in `app/src/document/store.ts`. Each edit keeps its forward
@@ -296,12 +296,42 @@ Step 1, store and app shell:
   tempo, tags), and a form summary that the chart view will replace.
 - **Permissions:** `core:window:allow-destroy` (close guard) and `dialog:allow-message`.
 
-Steps 2–4:
-- **Step 2, chart rendering:** `parse_chord` command, pure `layoutChart(song)`, SVG
-  view with jazz typography.
+Step 2, chart rendering:
+- **Chord parts in Rust:** `ChordSymbol::parts()` in theory-core splits a chord into
+  root, quality, major seventh, extension, sus, alt, alterations, added, omitted, bass
+  and spelled notes. `Display` is now built from the parts, so canonical text and the
+  parts can't disagree.
+- **Commands:** `parse_chord` and `parse_chords` (batched). A symbol that won't parse is
+  data, not a command error.
+- **`layoutChart(song, parsed, options)`** in `app/src/chart/layout.ts` is a pure
+  function returning positioned items:
+  - Header: title, composer, style, tempo, key, and time when not 4/4, plus the form.
+  - Each section drawn once, in first-played order, starting on its own line with its
+    key boxed and its label beside it.
+  - 4 bars per line, chords placed by beat, a chord too wide for its beats shrunk.
+  - `%` for a repeated bar, except the first bar of an ending.
+  - Repeat signs on sections the form plays more than once.
+  - 1st/2nd endings as brackets, later endings starting under the first, continuation
+    lines without a hook.
+  - Double barlines between sections; a final barline only where the form ends,
+    otherwise a "→ A" jump.
+- **Typography** (`typography.ts`): root and `m` on the baseline; extension and
+  modifiers raised (`ø7`, `°7`, `Δ7♯11`, `7alt`); ♭/♯ glyphs; slash bass. Δ7 or maj7 is
+  a setting kept in local storage.
+- **SVG renderer** (`ChartSvg.tsx`): real repeat signs with dots, final barlines and
+  brackets. Symbols that won't parse are drawn as written, red with a wavy underline.
+- **Visual check:** all six fixtures rendered (headless Firefox screenshots) and fixed
+  until they read correctly.
+
+Steps 3–4:
 - **Step 3, editing:** inline bar editing with live validation; sections, bars and form.
 - **Step 4, text mode:** Rust converts both ways and keeps chord ids where the structure
   matches.
+
+Known gaps in the chart:
+- No D.C. or Fine marks; "→ A" stands in.
+- Widths are estimated, not measured.
+- ♭/♯ use whatever system font has them.
 
 Not planned yet:
 - Reloading the open song when its file changes outside the app.

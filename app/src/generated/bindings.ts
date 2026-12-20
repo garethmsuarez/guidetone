@@ -37,6 +37,10 @@ export const commands = {
 	 * it an id if `id` is empty).
 	 */
 	saveSetlist: (path: string | null, setlist: Setlist_Deserialize, options?: InvokeOptions) => typedError<SavedSetlist_Serialize, CommandError>(__TAURI_INVOKE("save_setlist", { path, setlist }, options)),
+	/** Parses one chord symbol (live validation while typing). */
+	parseChord: (symbol: string, options?: InvokeOptions) => __TAURI_INVOKE<ParsedChord_Serialize>("parse_chord", { symbol }, options),
+	/** Parses many chord symbols at once (rendering a chart), in the same order. */
+	parseChords: (symbols: string[], options?: InvokeOptions) => __TAURI_INVOKE<ParsedChord_Serialize[]>("parse_chords", { symbols }, options),
 };
 
 /** Events */
@@ -110,6 +114,73 @@ export type ChordEvent = {
  *  so a hand-edited file still opens; validation reports them.
  */
 export type ChordId = string;
+
+/**
+ *  The parts of a chord symbol, in canonical ASCII spelling (`b`/`#`, `m`, `dim`, `+`,
+ *  `ø`). Concatenated in field order (see [`ChordParts::canonical`]) they give the
+ *  canonical symbol.
+ */
+export type ChordParts = ChordParts_Serialize | ChordParts_Deserialize;
+
+/**
+ *  The parts of a chord symbol, in canonical ASCII spelling (`b`/`#`, `m`, `dim`, `+`,
+ *  `ø`). Concatenated in field order (see [`ChordParts::canonical`]) they give the
+ *  canonical symbol.
+ */
+export type ChordParts_Deserialize = {
+	/**  `"C"`, `"Bb"`, `"F#"`. */
+	root: string,
+	/**  `""` (major), `"m"`, `"dim"`, `"+"`, `"ø"` or `"5"` (power chord). */
+	quality: string,
+	/**  `""`, `"maj"`, or `"Maj"` after a minor quality (`CmMaj7`). */
+	major_seventh: string,
+	/**  `""`, `"6"`, `"6/9"`, `"7"`, `"9"`, `"11"` or `"13"`. */
+	extension: string,
+	/**  `"sus2"` or `"sus4"`, if suspended. */
+	sus?: string | null,
+	/**  `C7alt`. */
+	alt: boolean,
+	/**  Altered tones in canonical order: `"b5"`, `"#5"`, `"b9"`, `"#9"`, `"#11"`, `"b13"`. */
+	alterations: string[],
+	/**  Added tones without the `add`: `"9"`, `"11"`. */
+	added: string[],
+	/**  Omitted chord tones: `"3"`, `"5"`. */
+	omitted: string[],
+	/**  Slash bass note: `"G"` in `C/G`. */
+	bass?: string | null,
+	/**  The chord's notes spelled from the root, e.g. `["C", "E", "G", "Bb"]`. */
+	notes: string[],
+};
+
+/**
+ *  The parts of a chord symbol, in canonical ASCII spelling (`b`/`#`, `m`, `dim`, `+`,
+ *  `ø`). Concatenated in field order (see [`ChordParts::canonical`]) they give the
+ *  canonical symbol.
+ */
+export type ChordParts_Serialize = {
+	/**  `"C"`, `"Bb"`, `"F#"`. */
+	root: string,
+	/**  `""` (major), `"m"`, `"dim"`, `"+"`, `"ø"` or `"5"` (power chord). */
+	quality: string,
+	/**  `""`, `"maj"`, or `"Maj"` after a minor quality (`CmMaj7`). */
+	major_seventh: string,
+	/**  `""`, `"6"`, `"6/9"`, `"7"`, `"9"`, `"11"` or `"13"`. */
+	extension: string,
+	/**  `"sus2"` or `"sus4"`, if suspended. */
+	sus: string | null,
+	/**  `C7alt`. */
+	alt: boolean,
+	/**  Altered tones in canonical order: `"b5"`, `"#5"`, `"b9"`, `"#9"`, `"#11"`, `"b13"`. */
+	alterations: string[],
+	/**  Added tones without the `add`: `"9"`, `"11"`. */
+	added: string[],
+	/**  Omitted chord tones: `"3"`, `"5"`. */
+	omitted: string[],
+	/**  Slash bass note: `"G"` in `C/G`. */
+	bass: string | null,
+	/**  The chord's notes spelled from the root, e.g. `["C", "E", "G", "Bb"]`. */
+	notes: string[],
+};
 
 /**  Why a command failed. `kind` tells the UI what to do; `message` is for people. */
 export type CommandError = 
@@ -214,6 +285,32 @@ export type NewSong_Serialize = {
 	path: string,
 	song: Song_Serialize,
 };
+
+/**
+ *  A chord symbol, parsed. Failing to parse is an expected answer, not a command error:
+ *  the chart shows such symbols as written, marked invalid.
+ */
+export type ParsedChord = ParsedChord_Serialize | ParsedChord_Deserialize;
+
+/**
+ *  A chord symbol, parsed. Failing to parse is an expected answer, not a command error:
+ *  the chart shows such symbols as written, marked invalid.
+ */
+export type ParsedChord_Deserialize = { status: "ok"; parts: ChordParts_Deserialize; 
+/**  The symbol in canonical spelling (`Cm7b5`, `C7b9#11`). */
+canonical: string } | { status: "error"; message: string; 
+/**  Index of the offending character (in chars, not bytes). */
+position: number };
+
+/**
+ *  A chord symbol, parsed. Failing to parse is an expected answer, not a command error:
+ *  the chart shows such symbols as written, marked invalid.
+ */
+export type ParsedChord_Serialize = { status: "ok"; parts: ChordParts_Serialize; 
+/**  The symbol in canonical spelling (`Cm7b5`, `C7b9#11`). */
+canonical: string } | { status: "error"; message: string; 
+/**  Index of the offending character (in chars, not bytes). */
+position: number };
 
 /**  Versions of the app shell and every guidetone crate it links. */
 export type PingResponse = {

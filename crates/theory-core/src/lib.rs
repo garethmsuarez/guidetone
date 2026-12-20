@@ -6,7 +6,7 @@ pub mod chord;
 pub mod interval;
 pub mod pitch;
 
-pub use chord::{ChordSymbol, ParseError, ParseErrorKind};
+pub use chord::{ChordParts, ChordSymbol, ParseError, ParseErrorKind};
 pub use interval::Interval;
 pub use pitch::{Letter, NoteName, PitchClass, PitchClassSet};
 

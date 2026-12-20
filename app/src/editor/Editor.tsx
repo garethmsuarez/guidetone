@@ -1,5 +1,6 @@
 import { useDocument, isDirty } from "../document/store";
-import type { Issue, Song } from "../model";
+import { ChartView } from "../chart/ChartView";
+import type { Issue } from "../model";
 import { MetadataPanel } from "./MetadataPanel";
 
 export type Status =
@@ -13,12 +14,7 @@ interface Props {
   onDelete: () => void;
 }
 
-function barCount(song: Song, key: string): number {
-  const section = song.sections[key];
-  return section ? section.bars.length : 0;
-}
-
-/** The open song: toolbar, metadata and (for now) a summary of its sections. */
+/** The open song: toolbar, metadata and the chart. */
 export function Editor({ status, onSave, onDelete }: Props) {
   const doc = useDocument((s) => s.doc);
   const dirty = useDocument(isDirty);
@@ -81,18 +77,7 @@ export function Editor({ status, onSave, onDelete }: Props) {
 
       <MetadataPanel meta={song.meta} />
 
-      <section aria-label="Form" className="form-summary">
-        <h3>Form</h3>
-        <p>{song.form.length > 0 ? song.form.join(" ") : "(no form yet)"}</p>
-        <ul>
-          {Object.entries(song.sections).map(([key, section]) => (
-            <li key={key}>
-              <strong>{section.label || key}</strong> — {barCount(song, key)} bars
-              {section.endings.length > 0 && `, ${String(section.endings.length)} endings`}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <ChartView song={song} />
     </section>
   );
 }

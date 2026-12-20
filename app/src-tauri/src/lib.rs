@@ -36,6 +36,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::delete_song,
             commands::list_setlists,
             commands::save_setlist,
+            commands::parse_chord,
+            commands::parse_chords,
         ])
         .events(collect_events![LibraryChanged])
 }
@@ -110,6 +112,22 @@ mod tests {
         assert!(matches!(
             CommandError::from(err),
             CommandError::OutsideLibrary { .. }
+        ));
+    }
+
+    #[test]
+    fn parse_chords_reports_parts_and_errors() {
+        let parsed = commands::parse_chords(vec!["Bbmaj7#11".into(), "H7".into()]);
+        match &parsed[0] {
+            commands::ParsedChord::Ok { parts, canonical } => {
+                assert_eq!(parts.root, "Bb");
+                assert_eq!(canonical, "Bbmaj7#11");
+            }
+            other => panic!("{other:?}"),
+        }
+        assert!(matches!(
+            parsed[1],
+            commands::ParsedChord::Error { position: 0, .. }
         ));
     }
 

@@ -1223,6 +1223,8 @@ name = "guidetone-theory-core"
 version = "0.1.0"
 dependencies = [
  "proptest",
+ "serde",
+ "specta",
  "thiserror 2.0.21",
 ]
 

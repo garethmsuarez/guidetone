@@ -1,0 +1,180 @@
+import type { BarlineStyle, ChartLayout, LayoutItem } from "./layout";
+import { RAISED_SCALE, RAISED_SHIFT, type Run } from "./typography";
+
+/** Chord text as tspans: raised runs smaller and shifted up, then back down. */
+function ChordText({ runs, size }: { runs: Run[]; size: number }) {
+  let shifted = false;
+  return runs.map((run, i) => {
+    const dy = run.raised === shifted ? 0 : run.raised ? -RAISED_SHIFT * size : RAISED_SHIFT * size;
+    shifted = run.raised;
+    return (
+      <tspan key={i} dy={dy || undefined} fontSize={run.raised ? size * RAISED_SCALE : size}>
+        {run.text}
+      </tspan>
+    );
+  });
+}
+
+function Barline({
+  x,
+  y,
+  height,
+  style,
+}: {
+  x: number;
+  y: number;
+  height: number;
+  style: BarlineStyle;
+}) {
+  const thin = (dx: number) => (
+    <line x1={x + dx} x2={x + dx} y1={y} y2={y + height} className="thin" />
+  );
+  const thick = (dx: number) => (
+    <line x1={x + dx} x2={x + dx} y1={y} y2={y + height} className="thick" />
+  );
+  const dots = (dx: number) => (
+    <>
+      <circle cx={x + dx} cy={y + height * 0.38} r={2.2} />
+      <circle cx={x + dx} cy={y + height * 0.62} r={2.2} />
+    </>
+  );
+  switch (style) {
+    case "single":
+      return thin(0);
+    case "section":
+      return (
+        <>
+          {thin(-2)}
+          {thin(2)}
+        </>
+      );
+    case "final":
+      return (
+        <>
+          {thin(-5)}
+          {thick(0)}
+        </>
+      );
+    case "repeat-start":
+      return (
+        <>
+          {thick(0)}
+          {thin(5)}
+          {dots(10)}
+        </>
+      );
+    case "repeat-end":
+      return (
+        <>
+          {dots(-10)}
+          {thin(-5)}
+          {thick(0)}
+        </>
+      );
+    case "repeat-both":
+      return (
+        <>
+          {dots(-10)}
+          {thin(-5)}
+          {thick(0)}
+          {thin(5)}
+          {dots(10)}
+        </>
+      );
+  }
+}
+
+function Item({ item }: { item: LayoutItem }) {
+  switch (item.kind) {
+    case "text":
+      return (
+        <text
+          x={item.x}
+          y={item.y}
+          fontSize={item.size}
+          textAnchor={item.anchor}
+          className={item.role}
+        >
+          {item.text}
+        </text>
+      );
+    case "section-label": {
+      const width = Math.max(26, item.section.length * 11 + 10);
+      return (
+        <g className="section-label">
+          <rect x={item.x - 2} y={item.y - 18} width={width} height={24} rx={3} />
+          <text x={item.x - 2 + width / 2} y={item.y} textAnchor="middle">
+            {item.section}
+          </text>
+          {item.label && (
+            <text x={item.x + 34} y={item.y - 37} className="section-name">
+              {item.label}
+            </text>
+          )}
+        </g>
+      );
+    }
+    case "barline":
+      return <Barline x={item.x} y={item.y} height={item.height} style={item.style} />;
+    case "chord":
+      return (
+        <text
+          x={item.x}
+          y={item.y}
+          className={item.error ? "chord invalid" : "chord"}
+          data-symbol={item.symbol}
+        >
+          <ChordText runs={item.runs} size={item.size} />
+          <title>{item.error ? `Can’t read “${item.symbol}”: ${item.error}` : item.symbol}</title>
+        </text>
+      );
+    case "repeat-bar":
+      return (
+        <text
+          x={item.x}
+          y={item.y}
+          textAnchor="middle"
+          className="repeat-bar"
+          aria-label="repeat previous bar"
+        >
+          %
+        </text>
+      );
+    case "volta": {
+      const { x1, x2, y } = item;
+      const hook = String(y + 14);
+      const start = item.continued
+        ? `M ${String(x1)} ${String(y)}`
+        : `M ${String(x1)} ${hook} V ${String(y)}`;
+      const path = `${start} H ${String(x2)}${item.open ? "" : ` V ${hook}`}`;
+      return (
+        <g className="volta">
+          <path d={path} />
+          {item.label && (
+            <text x={item.x1 + 4} y={item.y + 12}>
+              {item.label}
+            </text>
+          )}
+        </g>
+      );
+    }
+    case "bar":
+      return null; // hit areas: used for editing in a later step
+  }
+}
+
+/** Draws a chart layout. Scales to the width of its container. */
+export function ChartSvg({ layout, title }: { layout: ChartLayout; title: string }) {
+  return (
+    <svg
+      className="chart"
+      viewBox={`0 0 ${String(layout.width)} ${String(layout.height)}`}
+      role="img"
+      aria-label={`Chord chart: ${title}`}
+    >
+      {layout.items.map((item, i) => (
+        <Item key={i} item={item} />
+      ))}
+    </svg>
+  );
+}

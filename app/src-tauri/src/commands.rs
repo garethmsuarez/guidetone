@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use guidetone_chart_model::{Issue, Setlist, Song};
 use guidetone_library::{Facets, SetlistFile, SongFilters, SongSummary};
+use guidetone_theory_core::{ChordParts, ChordSymbol};
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, State};
@@ -135,4 +136,50 @@ pub fn save_setlist(
     state
         .with_library(|l| l.save_setlist(path.as_deref(), &setlist))
         .map(|(path, setlist)| SavedSetlist { path, setlist })
+}
+
+/// A chord symbol, parsed. Failing to parse is an expected answer, not a command error:
+/// the chart shows such symbols as written, marked invalid.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum ParsedChord {
+    Ok {
+        parts: Box<ChordParts>,
+        /// The symbol in canonical spelling (`Cm7b5`, `C7b9#11`).
+        canonical: String,
+    },
+    Error {
+        message: String,
+        /// Index of the offending character (in chars, not bytes).
+        position: u32,
+    },
+}
+
+fn parse(symbol: &str) -> ParsedChord {
+    match ChordSymbol::parse(symbol) {
+        Ok(chord) => {
+            let parts = chord.parts();
+            ParsedChord::Ok {
+                canonical: parts.canonical(),
+                parts: Box::new(parts),
+            }
+        }
+        Err(e) => ParsedChord::Error {
+            message: e.kind.to_string(),
+            // A chord symbol is never 4 billion characters long.
+            position: u32::try_from(e.position).unwrap_or(u32::MAX),
+        },
+    }
+}
+
+/// Parses one chord symbol (live validation while typing).
+#[tauri::command]
+pub fn parse_chord(symbol: String) -> ParsedChord {
+    parse(&symbol)
+}
+
+/// Parses many chord symbols at once (rendering a chart), in the same order.
+#[tauri::command]
+pub fn parse_chords(symbols: Vec<String>) -> Vec<ParsedChord> {
+    symbols.iter().map(|s| parse(s)).collect()
 }
