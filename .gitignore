@@ -1,0 +1,18 @@
+# Rust
+/target/
+
+# Node
+node_modules/
+app/dist/
+*.local
+*.log
+
+# Tauri generated
+app/src-tauri/gen/schemas
+
+# Editors / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+*.sw?

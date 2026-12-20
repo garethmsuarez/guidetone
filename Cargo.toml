@@ -1,0 +1,31 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "app/src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+authors = ["Gareth Suarez"]
+publish = false
+
+[workspace.dependencies]
+guidetone-theory-core = { path = "crates/theory-core" }
+guidetone-chart-model = { path = "crates/chart-model" }
+guidetone-chart-io = { path = "crates/chart-io" }
+guidetone-library = { path = "crates/library" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# Size-oriented release profile for the Tauri app (https://tauri.app/concept/size/).
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true

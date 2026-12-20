@@ -1,0 +1,119 @@
+# Jazz Chart App — Project Context
+
+A cross-platform app for building jazz chord charts: sections with chord progressions,
+suggestions for progressions, extensions and substitutions, and optional inversions and
+fingerings for guitar and piano. Targets macOS and Linux desktop first, iPad later, from a
+single codebase.
+
+## Stack (decided)
+
+- **Shell:** Tauri 2 (desktop now; `tauri ios` later).
+- **Frontend:** React + TypeScript + Vite. State with Zustand + Immer (patches for undo/redo).
+- **Theory core:** Rust, stable toolchain. `kord` is reference / possible dependency only
+  (it targets nightly — see PLAN.md Phase 1 decision).
+- **Types across the boundary:** Rust structs are the source of truth; generate TS types with
+  `tauri-specta` (preferred) or `ts-rs`. Never hand-write duplicate TS types for model data.
+- **Storage:** hybrid. Song files (`*.jchart`, JSON) are the source of truth; a SQLite index
+  (`rusqlite`) in the app data dir is a disposable, rebuildable cache.
+
+## Repository layout
+
+```
+/
+  Cargo.toml                 # workspace
+  crates/
+    theory-core/             # pure Rust: chord parsing, pitch sets, voicings, fingerings, substitutions
+    chart-model/             # pure Rust: Song/Section/Bar/ChordEvent, serde, schema migrations, text format
+    chart-io/                # pure Rust: import/export (iReal Pro, ChordPro, MusicXML)
+    library/                 # pure Rust: file scanning, SQLite index, file watching, atomic save
+  app/
+    src-tauri/               # Tauri commands: thin wrappers over the crates above
+    src/                     # React UI
+  fixtures/                  # sample .jchart files, iReal/ChordPro/MusicXML test inputs
+```
+
+Rules:
+- `theory-core`, `chart-model`, `chart-io` have **no** Tauri dependency and must compile to
+  `wasm32-unknown-unknown` (keep that option open for a web/PWA build).
+- Tauri commands contain no business logic: validate input, call a crate, map errors.
+- React owns the open document. Rust owns persistence, indexing and all music theory.
+
+## Ownership of state
+
+- The open song lives in a Zustand store as the generated `Song` type.
+- Edits go through Immer producers; store forward/inverse patches for undo/redo.
+- Theory calls (`parse_chord`, `voicings`, `suggest_substitutions`, ...) are async `invoke`s;
+  results are derived data and are never written into the document unless the user accepts them.
+- Save = `invoke("save_song", { path, song })`; Rust validates, migrates if needed, writes
+  atomically (temp file in same dir + fsync + rename), then updates the index.
+- Autosave on idle (debounced) is a later feature, not a v1 requirement.
+
+## Song file format (`.jchart`, JSON)
+
+```json
+{
+  "schema_version": 1,
+  "id": "uuid-v4",
+  "meta": {
+    "title": "", "composer": "", "key": "G minor", "style": "Medium Swing",
+    "tempo": 160, "time_signature": "4/4", "tags": []
+  },
+  "form": ["A", "A", "B", "A"],
+  "sections": {
+    "A": {
+      "label": "A",
+      "bars": [ { "chords": [ { "symbol": "Cm7", "beats": 4 } ] } ],
+      "endings": []
+    }
+  },
+  "voicing_overrides": {}
+}
+```
+
+Invariants:
+- Store chord **symbols as written**; parse on load. The parser will improve over time.
+- Harmony and voicing choices are separate: `voicing_overrides` is keyed by a stable
+  chord-event id, never embedded in the chord.
+- `form` references sections by key; repeats/endings never duplicate bars.
+- `schema_version` is required. Every bump ships a `migrate_vN_to_vN+1` with tests.
+- Unknown fields are preserved on round-trip where practical (forward compatibility).
+
+## Chart text format (for fast entry and tests)
+
+```
+title: Autumn Leaves
+key: G minor
+form: A A B C
+
+[A]
+| Cm7 | F7 | Bbmaj7 | Ebmaj7 |
+| Am7b5 | D7b9 | Gm6 | % |
+```
+
+`%` repeats the previous bar; two chords in a bar split beats evenly unless given as
+`Cm7(2) F7(2)`. Parsing and printing must round-trip.
+
+## Theory core scope
+
+- Chord symbol grammar: root, quality (maj, m, dim, aug, ø, sus), 6/7/9/11/13, alterations
+  (b5 #5 b9 #9 #11 b13), `add`, `alt`, parenthesized lists, slash bass, unicode (♭ ♯ Δ ø °).
+- `Chord -> PitchClassSet` and spelled notes (correct enharmonics in context).
+- Harmonic analysis: key estimate, roman numeral / function per chord (ii, V, I, secondary
+  dominants, tritone subs).
+- Extensions by function (e.g. dominant: 9, b9, #9, #11, 13, b13; maj7: 9, #11, 13).
+- Substitutions as small, individually testable rules: tritone sub, related ii insertion,
+  backdoor ii–V, diminished passing chord, chromatic approach, Coltrane (advanced).
+- Piano voicings from templates: shells, rootless A/B, drop-2, upper-structure triads; all
+  inversions.
+- Guitar fingerings via fretboard search: one note per string, span ≤ 4 frets (configurable),
+  must include 3rd and 7th (configurable), ranked by position and voice-leading distance from
+  the previous chord.
+
+## Conventions
+
+- Rust: stable, `cargo fmt`, `cargo clippy -D warnings`, `thiserror` for errors,
+  `proptest` for property tests. Every substitution rule and voicing template has tests.
+- TS: strict mode, ESLint + Prettier, Vitest for logic, no `any` across the IPC boundary.
+- Tests live next to code; fixtures in `/fixtures`.
+- Small PR-sized steps. Run `cargo test` and `npm test` before calling a step done.
+- Ask before adding a heavy dependency or changing the file format.
