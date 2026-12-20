@@ -1,4 +1,14 @@
 //! Music theory: chord parsing, pitch sets, voicings, fingerings, substitutions.
+//!
+//! Pure Rust with no Tauri dependency; must compile to `wasm32-unknown-unknown`.
+
+pub mod chord;
+pub mod interval;
+pub mod pitch;
+
+pub use chord::{ChordSymbol, ParseError, ParseErrorKind};
+pub use interval::Interval;
+pub use pitch::{Letter, NoteName, PitchClass, PitchClassSet};
 
 /// Version of this crate, from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
