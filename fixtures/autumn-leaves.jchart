@@ -1,0 +1,273 @@
+{
+  "schema_version": 1,
+  "id": "31a6e07b-d24b-4e9f-9b87-62423eef058d",
+  "meta": {
+    "title": "Autumn Leaves",
+    "composer": "Joseph Kosma",
+    "key": "G minor",
+    "style": "Medium Swing",
+    "tempo": 160,
+    "time_signature": "4/4",
+    "tags": [
+      "standard"
+    ]
+  },
+  "form": [
+    "A",
+    "A",
+    "B",
+    "C"
+  ],
+  "sections": {
+    "A": {
+      "label": "A",
+      "bars": [
+        {
+          "chords": [
+            {
+              "id": "dt17uwh5",
+              "symbol": "Cm7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "criai5ul",
+              "symbol": "F7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "mbqytpcq",
+              "symbol": "Bbmaj7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "kchg2tbb",
+              "symbol": "Ebmaj7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "zwalpt94",
+              "symbol": "Am7b5",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "dc1x7inv",
+              "symbol": "D7b9",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "1bcoegpl",
+              "symbol": "Gm6",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "u4c5qntn",
+              "symbol": "Gm6",
+              "beats": 4
+            }
+          ]
+        }
+      ],
+      "endings": []
+    },
+    "B": {
+      "label": "B",
+      "bars": [
+        {
+          "chords": [
+            {
+              "id": "hrhm0jml",
+              "symbol": "Am7b5",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "827zf9ba",
+              "symbol": "D7b9",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "t7ay5aui",
+              "symbol": "Gm6",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "wl4qdeqn",
+              "symbol": "Gm6",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "xzhgk9p6",
+              "symbol": "Cm7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "bfpd3pwx",
+              "symbol": "F7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "lsui3fy1",
+              "symbol": "Bbmaj7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "bc3c4xyu",
+              "symbol": "Ebmaj7",
+              "beats": 4
+            }
+          ]
+        }
+      ],
+      "endings": []
+    },
+    "C": {
+      "label": "C",
+      "bars": [
+        {
+          "chords": [
+            {
+              "id": "hzhibtze",
+              "symbol": "Am7b5",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "0u8dr29f",
+              "symbol": "D7b9",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "dncbcv6c",
+              "symbol": "Gm7",
+              "beats": 2
+            },
+            {
+              "id": "h6eqifn0",
+              "symbol": "C7",
+              "beats": 2
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "y3k0djk2",
+              "symbol": "Fm7",
+              "beats": 2
+            },
+            {
+              "id": "8onpqr9d",
+              "symbol": "Bb7",
+              "beats": 2
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "2pgo3l4w",
+              "symbol": "Ebmaj7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "ks8q57u1",
+              "symbol": "Am7b5",
+              "beats": 2
+            },
+            {
+              "id": "9cu3ku6w",
+              "symbol": "D7b9",
+              "beats": 2
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "dv9fnjar",
+              "symbol": "Gm6",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "0tqk48hc",
+              "symbol": "Gm6",
+              "beats": 4
+            }
+          ]
+        }
+      ],
+      "endings": []
+    }
+  },
+  "voicing_overrides": {}
+}

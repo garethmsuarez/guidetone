@@ -62,8 +62,8 @@ Rules:
   "sections": {
     "A": {
       "label": "A",
-      "bars": [ { "chords": [ { "symbol": "Cm7", "beats": 4 } ] } ],
-      "endings": []
+      "bars": [ { "chords": [ { "id": "k3f9x2qa", "symbol": "Cm7", "beats": 4 } ] } ],
+      "endings": [ { "bars": [ ... ] }, { "bars": [ ... ] } ]
     }
   },
   "voicing_overrides": {}
@@ -74,7 +74,11 @@ Invariants:
 - Store chord **symbols as written**; parse on load. The parser will improve over time.
 - Harmony and voicing choices are separate: `voicing_overrides` is keyed by a stable
   chord-event id, never embedded in the chord.
+- Chord-event `id`: 8 chars of `[a-z0-9]`, unique within the song, created by the app or
+  importer (`ChordId::from_random_bytes`); never reused or renumbered.
 - `form` references sections by key; repeats/endings never duplicate bars.
+- Endings: the Nth time the form plays a section, it plays `bars` then `endings[N]`; past
+  the last ending, the last one repeats (A A B A with 2 A endings → A1, A2, B, A2).
 - `schema_version` is required. Every bump ships a `migrate_vN_to_vN+1` with tests.
 - Unknown fields are preserved on round-trip where practical (forward compatibility).
 

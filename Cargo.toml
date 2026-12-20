@@ -15,6 +15,11 @@ guidetone-chart-model = { path = "crates/chart-model" }
 guidetone-chart-io = { path = "crates/chart-io" }
 guidetone-library = { path = "crates/library" }
 
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+proptest = "1"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 rust_2018_idioms = { level = "warn", priority = -1 }
