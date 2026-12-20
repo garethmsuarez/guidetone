@@ -14,15 +14,11 @@ folder, and paste the prompts below one phase at a time. Review and commit after
 | 2 Chord parsing | ✅ Done; gap: no `cargo doc` examples | `13326ce` |
 | 3 Chart model + text format | ✅ Done | `3777a27`, `0fa55c3`, `fdb3679` |
 | 4 Library + commands | ✅ Done (folder picker checked by hand) | `3a8bbc1`, `6e6e374` |
-| 5 Editor + rendering | 🟡 Steps 1–3 of 4 done (store, shell, chart rendering, editing) | `81392f6`, `8cf1012`, *(uncommitted)* |
+| 5 Editor + rendering | ✅ Done (store, shell, chart rendering, editing, text mode) | `81392f6`, `8cf1012`, `567e422`, *(uncommitted)* |
 | 6–9 | ⬜ Not started | n/a |
 
-**Next up:** phase 5, step 4: text mode. Phase 5 runs in four steps:
-1. Store and app shell.
-2. Chart rendering.
-3. Bar, section and form editing.
-4. Text mode. Each phase below has a **Status** note listing what's done, what differs
-from the prompt, and what's missing.
+**Next up:** phase 6, voicings, inversions and fingerings. Each phase below has a
+**Status** note listing what's done, what differs from the prompt, and what's missing.
 
 ### Decisions made along the way
 
@@ -275,7 +271,7 @@ Differences:
 
 **Done when:** I can create, edit, and save a full tune without touching JSON.
 
-**Status: 🟡 In progress, steps 1–3 of 4 done.**
+**Status: ✅ Done.** Built in four steps, one commit each.
 
 Step 1, store and app shell:
 - **Store:** Zustand + Immer in `app/src/document/store.ts`. Each edit keeps its forward
@@ -352,9 +348,31 @@ Step 3, editing:
 - **Reordering sections** is done by editing the form: the chart draws sections in
   the order the form first plays them.
 
-Step 4:
-- **Step 4, text mode:** Rust converts both ways and keeps chord ids where the structure
-  matches.
+Step 4, text mode:
+- **Merge in Rust:** `Song::with_chart_text(base, text, next_id)` in
+  `chart-model/src/text/merge.rs` reads text as a new version of a song. It keeps the
+  song's id, schema version, unknown fields at every level, and voicing overrides of
+  chords whose ids survive.
+  - Chord ids carry over per section's bars and per ending. Unchanged bars are matched
+    by longest common subsequence, so inserting or deleting a bar doesn't shift the
+    others. A respelled stretch of the same length keeps ids by position.
+  - A renamed section key starts with fresh ids.
+  - New ids never reuse one the song had.
+  - Tested on all six fixtures: applying a song's own text gives back exactly the same
+    song.
+- **Commands:** `song_to_text` and `song_from_text` (fresh ids from `uuid` v4 bytes; the
+  app now depends on `uuid` directly).
+- **Text view:** a Chart/Text switch above the editor. Text that reads is applied after
+  a 300 ms pause or on blur, one undo step per focus of the text box. A problem shows
+  its line, which you can click to select; the chart keeps the last version that read.
+  Edits from elsewhere (undo, metadata) reprint the text.
+- **Pending edits are flushed before save and leave** (`document/pending.ts`): the text
+  view and an open inline bar editor apply what's typed before Save, Ctrl/Cmd+S, opening
+  another song or closing the window, so the last keystrokes are never lost.
+
+Differences from the prompt:
+- Text mode is a separate view, not side by side with the chart.
+- `#` comments typed in text mode are not kept: the document has nowhere to store them.
 
 Known gaps in the chart:
 - No D.C. or Fine marks; "→ A" stands in.

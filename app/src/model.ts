@@ -31,6 +31,7 @@ import type {
   SongFilters_Deserialize,
   SongSummary_Serialize,
   Song_Serialize,
+  TextApplied_Serialize,
 } from "./generated/bindings";
 
 // The song document.
@@ -44,6 +45,7 @@ export type { ChordEvent, ChordId, JsonValue };
 // Reading what the user types: one bar (`Cm7(3) F7`) and chord symbols.
 export type ParsedChord = ParsedChord_Serialize;
 export type { BarCell, BarChord, ParsedBar };
+export type TextApplied = TextApplied_Serialize;
 
 // Validation.
 export type { Issue, Severity };

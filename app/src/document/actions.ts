@@ -2,6 +2,7 @@
 // and return what happened so the UI can report it.
 import { commands } from "../generated/bindings";
 import { errorMessage, type CommandError, type Issue } from "../model";
+import { flushPendingEdits } from "./pending";
 import { askSaveChanges, confirmDelete } from "./prompts";
 import { isDirty, position, useDocument } from "./store";
 
@@ -20,6 +21,7 @@ const crashed = (err: unknown): Outcome => ({ status: "error", message: String(e
 
 /** Saves the open song to its file. */
 export async function saveCurrent(): Promise<Outcome> {
+  await flushPendingEdits();
   const state = useDocument.getState();
   if (!state.doc) return { status: "cancelled" };
   const at = position(state);
@@ -41,6 +43,7 @@ export async function saveCurrent(): Promise<Outcome> {
  * it's fine to replace or close the document.
  */
 export async function confirmLeave(): Promise<boolean> {
+  await flushPendingEdits();
   const state = useDocument.getState();
   if (!state.doc || !isDirty(state)) return true;
   const choice = await askSaveChanges(state.doc.song.meta.title || "Untitled");

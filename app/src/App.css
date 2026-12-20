@@ -515,6 +515,68 @@ footer {
   font-size: 0.85rem;
 }
 
+/* Chart / text switch */
+.view-switch {
+  display: inline-flex;
+  margin: 0.75rem 0 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.view-switch button {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 0.85rem;
+  padding: 0.25rem 0.9rem;
+}
+
+.view-switch button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.text-view textarea {
+  box-sizing: border-box;
+  width: 100%;
+  font-family: ui-monospace, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: CanvasText;
+  resize: vertical;
+  tab-size: 4;
+}
+
+.text-view textarea[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.text-problem {
+  color: var(--error);
+  font-size: 0.85rem;
+}
+
+.text-view .hint {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+button.link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     color: #f6f6f6;

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { describeBar, type BarRef } from "../barRef";
 import { barAt, previousBar, setBarChords } from "../document/edits";
+import { registerFlush } from "../document/pending";
 import { useDocument } from "../document/store";
 import { commands } from "../generated/bindings";
 import type { BarChord, ParsedBar, Song } from "../model";
@@ -116,6 +117,19 @@ export function BarEditor({ song, at, box, onClose }: Props) {
     });
     return true;
   }
+
+  // Saving or leaving the song first saves what is typed here (if it reads).
+  const commitRef = useRef(commit);
+  useEffect(() => {
+    commitRef.current = commit;
+  });
+  useEffect(
+    () =>
+      registerFlush(async () => {
+        await commitRef.current();
+      }),
+    [],
+  );
 
   function finish(move: Move, keyboard: boolean) {
     void commit().then((ok) => {

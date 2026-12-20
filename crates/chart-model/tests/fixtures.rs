@@ -163,3 +163,15 @@ fn waltz_bars_hold_three_beats() {
         assert_eq!(p.bar.chords.iter().map(|c| c.beats).sum::<u32>(), 3);
     }
 }
+
+#[test]
+fn applying_a_songs_own_text_changes_nothing() {
+    for (name, json, _) in fixtures() {
+        let song = Song::from_json(&json).unwrap();
+        let text = song.to_chart_text().unwrap();
+        let again = song
+            .with_chart_text(&text, || panic!("{name}: no new chord expected"))
+            .unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(again, song, "{name}");
+    }
+}

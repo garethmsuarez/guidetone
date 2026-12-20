@@ -110,7 +110,9 @@ form: A A B C
 Also: headers `title composer key style tempo time tags form`; `[A: label]` when the label
 differs from the key; endings as lines starting `1. |`, `2. |`; `#` comment lines. The
 format is lossy (no chord ids, voicing overrides or unknown fields) and printing is
-canonical. Full rules: `crates/chart-model/src/text/mod.rs`.
+canonical. Full rules: `crates/chart-model/src/text/mod.rs`. Editing a song as text goes
+through `Song::with_chart_text`, which keeps ids, overrides and unknown fields wherever
+bars still line up.
 
 ## Theory core scope
 

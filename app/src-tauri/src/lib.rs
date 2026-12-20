@@ -40,6 +40,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::parse_chords,
             commands::parse_bar,
             commands::format_bar,
+            commands::song_to_text,
+            commands::song_from_text,
         ])
         .events(collect_events![LibraryChanged])
 }
@@ -159,6 +161,26 @@ mod tests {
             commands::format_bar(chords, "4/4".into()).unwrap(),
             "Cm7(3) F7(1)"
         );
+    }
+
+    #[test]
+    fn text_round_trips_through_the_commands() {
+        let text = "title: T\nform: A\n\n[A]\n| Cm7 | F7 |\n";
+        let empty = guidetone_chart_model::Song::new("song-id");
+        let commands::TextApplied::Ok { song } = commands::song_from_text(empty, text.into())
+        else {
+            panic!("text must read");
+        };
+        assert_eq!(song.id, "song-id");
+        assert!(song.chord_events().all(|c| c.id.is_well_formed()));
+        assert_eq!(commands::song_to_text(*song.clone()).unwrap(), text);
+
+        let commands::TextApplied::Error { line, .. } =
+            commands::song_from_text(*song, "title: T\n[A]\n| A B C |\n".into())
+        else {
+            panic!("uneven bar must fail");
+        };
+        assert_eq!(line, 3);
     }
 
     /// Regenerates the TS bindings; CI fails if the committed file is stale.

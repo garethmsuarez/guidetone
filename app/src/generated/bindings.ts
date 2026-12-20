@@ -48,6 +48,14 @@ export const commands = {
 	parseBar: (text: string, timeSignature: string, options?: InvokeOptions) => __TAURI_INVOKE<ParsedBar>("parse_bar", { text, timeSignature }, options),
 	/** The text the editor shows for a bar's chords (beats only when not an even split). */
 	formatBar: (chords: BarChord[], timeSignature: string, options?: InvokeOptions) => typedError<string, CommandError>(__TAURI_INVOKE("format_bar", { chords, timeSignature }, options)),
+	/** The song as chart text, for editing as text. */
+	songToText: (song: Song_Deserialize, options?: InvokeOptions) => typedError<string, CommandError>(__TAURI_INVOKE("song_to_text", { song }, options)),
+	/**
+	 * Reads `text` as the new content of `song`, keeping its id, unknown fields, voicing
+	 * overrides and the ids of chords that still line up. Problems with the text are an
+	 * expected answer while typing, not a command error.
+	 */
+	songFromText: (song: Song_Deserialize, text: string, options?: InvokeOptions) => __TAURI_INVOKE<TextApplied_Serialize>("song_from_text", { song, text }, options),
 };
 
 /** Events */
@@ -531,6 +539,19 @@ export type Song_Serialize = {
 	 */
 	voicing_overrides: { [key in ChordId]: JsonValue },
 };
+
+/**  Edited text applied to a song. */
+export type TextApplied = TextApplied_Serialize | TextApplied_Deserialize;
+
+/**  Edited text applied to a song. */
+export type TextApplied_Deserialize = { status: "ok"; song: Song_Deserialize } | 
+/**  The text can't be read: `line` counts from 1. */
+{ status: "error"; line: number; message: string };
+
+/**  Edited text applied to a song. */
+export type TextApplied_Serialize = { status: "ok"; song: Song_Serialize } | 
+/**  The text can't be read: `line` counts from 1. */
+{ status: "error"; line: number; message: string };
 
 /* Tauri Specta runtime */
 async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {

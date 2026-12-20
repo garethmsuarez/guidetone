@@ -4,7 +4,8 @@
 use std::path::PathBuf;
 
 use guidetone_chart_model::{
-    BarCell, BarChord, Issue, Setlist, Song, TimeSignature, format_bar_cell, parse_bar_cell,
+    BarCell, BarChord, ChordId, Issue, Setlist, Song, TimeSignature, format_bar_cell,
+    parse_bar_cell,
 };
 use guidetone_library::{Facets, SetlistFile, SongFilters, SongSummary};
 use guidetone_theory_core::{ChordParts, ChordSymbol};
@@ -215,4 +216,48 @@ pub fn parse_bar(text: String, time_signature: String) -> ParsedBar {
 pub fn format_bar(chords: Vec<BarChord>, time_signature: String) -> Result<String, CommandError> {
     let time = self::time_signature(&time_signature).map_err(CommandError::failed)?;
     format_bar_cell(&chords, time).map_err(CommandError::failed)
+}
+
+/// The song as chart text, for editing as text.
+#[tauri::command]
+pub fn song_to_text(song: Song) -> Result<String, CommandError> {
+    song.to_chart_text().map_err(CommandError::failed)
+}
+
+/// Edited text applied to a song.
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum TextApplied {
+    Ok {
+        song: Box<Song>,
+    },
+    /// The text can't be read: `line` counts from 1.
+    Error {
+        line: u32,
+        message: String,
+    },
+}
+
+/// A fresh random chord id.
+fn random_chord_id() -> ChordId {
+    let bytes = uuid::Uuid::new_v4().into_bytes();
+    let mut eight = [0; ChordId::LEN];
+    eight.copy_from_slice(&bytes[..ChordId::LEN]);
+    ChordId::from_random_bytes(eight)
+}
+
+/// Reads `text` as the new content of `song`, keeping its id, unknown fields, voicing
+/// overrides and the ids of chords that still line up. Problems with the text are an
+/// expected answer while typing, not a command error.
+#[tauri::command]
+pub fn song_from_text(song: Song, text: String) -> TextApplied {
+    match song.with_chart_text(&text, random_chord_id) {
+        Ok(song) => TextApplied::Ok {
+            song: Box::new(song),
+        },
+        Err(e) => TextApplied::Error {
+            line: u32::try_from(e.line).unwrap_or(u32::MAX),
+            message: e.kind.to_string(),
+        },
+    }
 }

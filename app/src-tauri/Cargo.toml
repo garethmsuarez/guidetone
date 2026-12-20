@@ -32,6 +32,7 @@ guidetone-chart-model = { workspace = true, features = ["specta"] }
 guidetone-chart-io.workspace = true
 guidetone-library = { workspace = true, features = ["specta"] }
 tauri-plugin-dialog = "2"
+uuid = { version = "1", features = ["v4"] }
 
 [lints]
 workspace = true

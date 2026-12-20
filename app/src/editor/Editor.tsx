@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { useDocument, isDirty } from "../document/store";
 import { ChartView } from "../chart/ChartView";
 import type { Issue } from "../model";
 import { MetadataPanel } from "./MetadataPanel";
 import { StructurePanel } from "./StructurePanel";
+import { TextView } from "./TextView";
 
 export type Status =
   | { kind: "idle" }
@@ -23,6 +25,7 @@ export function Editor({ status, onSave, onDelete }: Props) {
   const canRedo = useDocument((s) => s.future.length > 0);
   const undo = useDocument((s) => s.undo);
   const redo = useDocument((s) => s.redo);
+  const [mode, setMode] = useState<"chart" | "text">("chart");
 
   if (!doc) {
     return (
@@ -78,10 +81,29 @@ export function Editor({ status, onSave, onDelete }: Props) {
 
       <MetadataPanel meta={song.meta} />
 
-      <div className="editor-body">
-        <ChartView song={song} />
-        <StructurePanel song={song} />
+      <div className="view-switch" role="group" aria-label="View">
+        {(["chart", "text"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={mode === m}
+            onClick={() => {
+              setMode(m);
+            }}
+          >
+            {m === "chart" ? "Chart" : "Text"}
+          </button>
+        ))}
       </div>
+
+      {mode === "chart" ? (
+        <div className="editor-body">
+          <ChartView song={song} />
+          <StructurePanel song={song} />
+        </div>
+      ) : (
+        <TextView song={song} />
+      )}
     </section>
   );
 }

@@ -43,6 +43,7 @@
 //! same song apart from ids and the lossy parts.
 
 mod cell;
+mod merge;
 mod parse;
 mod print;
 
