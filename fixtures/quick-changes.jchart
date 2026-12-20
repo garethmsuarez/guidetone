@@ -1,0 +1,253 @@
+{
+  "schema_version": 1,
+  "id": "ce56971c-de35-4897-821e-fc0b1046c8bf",
+  "meta": {
+    "title": "Quick Changes",
+    "composer": "",
+    "key": "Bb major",
+    "style": "Up Tempo Swing",
+    "tempo": 240,
+    "time_signature": "4/4",
+    "tags": [
+      "rhythm changes",
+      "fixture"
+    ]
+  },
+  "form": [
+    "A",
+    "A",
+    "B",
+    "A"
+  ],
+  "sections": {
+    "A": {
+      "label": "A",
+      "bars": [
+        {
+          "chords": [
+            {
+              "id": "llsflipi",
+              "symbol": "Bbmaj7",
+              "beats": 2
+            },
+            {
+              "id": "24pdow0p",
+              "symbol": "G7",
+              "beats": 2
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "f9x1b8qh",
+              "symbol": "Cm7",
+              "beats": 2
+            },
+            {
+              "id": "98tp9yiq",
+              "symbol": "F7",
+              "beats": 2
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "03c4ph0f",
+              "symbol": "Dm7",
+              "beats": 2
+            },
+            {
+              "id": "xnd445qj",
+              "symbol": "G7",
+              "beats": 2
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "dy1qimu2",
+              "symbol": "Cm7",
+              "beats": 2
+            },
+            {
+              "id": "a6dxpk7g",
+              "symbol": "F7",
+              "beats": 2
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "ro6qi6qo",
+              "symbol": "Fm7",
+              "beats": 2
+            },
+            {
+              "id": "ljhn3yve",
+              "symbol": "Bb7",
+              "beats": 2
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "zd7zbqa8",
+              "symbol": "Ebmaj7",
+              "beats": 2
+            },
+            {
+              "id": "4zxeoe7x",
+              "symbol": "Ab7",
+              "beats": 2
+            }
+          ]
+        }
+      ],
+      "endings": [
+        {
+          "bars": [
+            {
+              "chords": [
+                {
+                  "id": "1vumdphw",
+                  "symbol": "Dm7",
+                  "beats": 2
+                },
+                {
+                  "id": "zoc46crq",
+                  "symbol": "G7",
+                  "beats": 2
+                }
+              ]
+            },
+            {
+              "chords": [
+                {
+                  "id": "spknieyp",
+                  "symbol": "Cm7",
+                  "beats": 2
+                },
+                {
+                  "id": "61c3u90v",
+                  "symbol": "F7",
+                  "beats": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "bars": [
+            {
+              "chords": [
+                {
+                  "id": "kvl7gjfy",
+                  "symbol": "Cm7",
+                  "beats": 2
+                },
+                {
+                  "id": "7gs00v0r",
+                  "symbol": "F7",
+                  "beats": 2
+                }
+              ]
+            },
+            {
+              "chords": [
+                {
+                  "id": "n4ae4zom",
+                  "symbol": "Bb6",
+                  "beats": 4
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "B": {
+      "label": "Bridge",
+      "bars": [
+        {
+          "chords": [
+            {
+              "id": "31zckne1",
+              "symbol": "D7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "7e87k13z",
+              "symbol": "D7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "ggef4cym",
+              "symbol": "G7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "mhreij5s",
+              "symbol": "G7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "kslkxauj",
+              "symbol": "C7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "8x0n3aj0",
+              "symbol": "C7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "6hjocozo",
+              "symbol": "F7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "j9ypc4ac",
+              "symbol": "F7",
+              "beats": 4
+            }
+          ]
+        }
+      ],
+      "endings": []
+    }
+  },
+  "voicing_overrides": {}
+}

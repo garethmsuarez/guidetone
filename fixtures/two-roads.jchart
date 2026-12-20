@@ -1,0 +1,301 @@
+{
+  "schema_version": 1,
+  "id": "5ac389a3-0c3b-4363-b836-97934d3197c0",
+  "meta": {
+    "title": "Two Roads",
+    "composer": "",
+    "key": "C major",
+    "style": "Bossa Nova",
+    "tempo": 140,
+    "time_signature": "4/4",
+    "tags": [
+      "endings",
+      "fixture"
+    ]
+  },
+  "form": [
+    "I",
+    "A",
+    "A",
+    "B"
+  ],
+  "sections": {
+    "A": {
+      "label": "A",
+      "bars": [
+        {
+          "chords": [
+            {
+              "id": "rvb09d4m",
+              "symbol": "Cmaj7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "62h6mgdz",
+              "symbol": "Cmaj7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "71y15mfa",
+              "symbol": "D7#11",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "hxjgt69w",
+              "symbol": "D7#11",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "qrrowshb",
+              "symbol": "Dm7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "19jy1upk",
+              "symbol": "G7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "xsqbrnkh",
+              "symbol": "Em7",
+              "beats": 2
+            },
+            {
+              "id": "yxfn4uc8",
+              "symbol": "A7b13",
+              "beats": 2
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "94py3l0h",
+              "symbol": "Dm7",
+              "beats": 4
+            }
+          ]
+        }
+      ],
+      "endings": [
+        {
+          "bars": [
+            {
+              "chords": [
+                {
+                  "id": "nxeu3omh",
+                  "symbol": "Dm7",
+                  "beats": 4
+                }
+              ]
+            },
+            {
+              "chords": [
+                {
+                  "id": "x87bx632",
+                  "symbol": "G7",
+                  "beats": 4
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "bars": [
+            {
+              "chords": [
+                {
+                  "id": "o0fzh3yy",
+                  "symbol": "Fm6",
+                  "beats": 4
+                }
+              ]
+            },
+            {
+              "chords": [
+                {
+                  "id": "9n9bd1p6",
+                  "symbol": "Bb7",
+                  "beats": 4
+                }
+              ]
+            },
+            {
+              "chords": [
+                {
+                  "id": "9yev8dhk",
+                  "symbol": "C6/9",
+                  "beats": 4
+                }
+              ]
+            },
+            {
+              "chords": [
+                {
+                  "id": "lbtamw7e",
+                  "symbol": "C6/9",
+                  "beats": 4
+                }
+              ]
+            },
+            {
+              "chords": [
+                {
+                  "id": "ayhg3u4i",
+                  "symbol": "Am7",
+                  "beats": 4
+                }
+              ]
+            },
+            {
+              "chords": [
+                {
+                  "id": "brg8hp53",
+                  "symbol": "D7",
+                  "beats": 4
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "B": {
+      "label": "Bridge",
+      "bars": [
+        {
+          "chords": [
+            {
+              "id": "xvn6wwwa",
+              "symbol": "Gm7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "6p3qlpzk",
+              "symbol": "C7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "xol1sngi",
+              "symbol": "Fmaj7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "luj9nnzd",
+              "symbol": "Fmaj7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "d6pgjicc",
+              "symbol": "Fm7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "8nox7tbx",
+              "symbol": "Bb7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "71cr0305",
+              "symbol": "Em7",
+              "beats": 2
+            },
+            {
+              "id": "hutrsa2j",
+              "symbol": "A7b9",
+              "beats": 2
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "clew7r7a",
+              "symbol": "Dm7",
+              "beats": 2
+            },
+            {
+              "id": "h1as5mn7",
+              "symbol": "G7sus4",
+              "beats": 2
+            }
+          ]
+        }
+      ],
+      "endings": []
+    },
+    "I": {
+      "label": "Intro",
+      "bars": [
+        {
+          "chords": [
+            {
+              "id": "9n9qy5cx",
+              "symbol": "Dm9",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "7ffcogcz",
+              "symbol": "G13",
+              "beats": 4
+            }
+          ]
+        }
+      ],
+      "endings": []
+    }
+  },
+  "voicing_overrides": {}
+}

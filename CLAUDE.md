@@ -40,7 +40,8 @@ Rules:
 
 ## Ownership of state
 
-- The open song lives in a Zustand store as the generated `Song` type.
+- The open song lives in a Zustand store as the generated `Song` type (import model types
+  from `app/src/model.ts`, which names the generated shapes in `app/src/generated/`).
 - Edits go through Immer producers; store forward/inverse patches for undo/redo.
 - Theory calls (`parse_chord`, `voicings`, `suggest_substitutions`, ...) are async `invoke`s;
   results are derived data and are never written into the document unless the user accepts them.

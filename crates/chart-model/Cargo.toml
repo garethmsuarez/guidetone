@@ -11,8 +11,14 @@ publish.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+specta = { workspace = true, optional = true, features = ["derive", "serde_json1"] }
+
+[features]
+# TypeScript type definitions (specta::Type) for the app's IPC bindings.
+specta = ["dep:specta"]
 
 [dev-dependencies]
+guidetone-theory-core.workspace = true
 proptest.workspace = true
 
 [lints]

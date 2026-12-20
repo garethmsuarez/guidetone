@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 /// e.g. `k3f9x2qa`. Other ids are accepted on load (see [`is_well_formed`](Self::is_well_formed))
 /// so a hand-edited file still opens; validation reports them.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(transparent)]
 pub struct ChordId(String);
 

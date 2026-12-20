@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { PingResponse } from "./bindings";
+import type { PingResponse } from "./generated/bindings";
 import App from "./App";
 
 const invoke = vi.hoisted(() => vi.fn());

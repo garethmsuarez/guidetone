@@ -12,9 +12,30 @@ use crate::CURRENT_SCHEMA_VERSION;
 use crate::id::ChordId;
 
 /// Unknown fields, preserved on round trip.
+///
+/// Left out of the generated TypeScript types: the keys still travel over IPC as
+/// siblings of the known fields, and survive edits that copy objects (Immer), so the
+/// frontend keeps them without seeing them; typos in known field names stay type errors.
 pub type Extra = BTreeMap<String, Value>;
 
+/// TypeScript shape of arbitrary JSON, for fields held as [`Value`]. specta's own
+/// mapping of `Value` is refused by the exporter because a JSON number may be an `i64`;
+/// JavaScript reads every JSON number as a `number` anyway.
+#[cfg(feature = "specta")]
+#[derive(Serialize, specta::Type)]
+#[serde(untagged)]
+#[allow(dead_code)] // never built: it only describes `Value` to specta
+pub enum JsonValue {
+    Null,
+    Bool(bool),
+    Number(f64),
+    String(String),
+    Array(Vec<JsonValue>),
+    Object(BTreeMap<String, JsonValue>),
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Song {
     pub schema_version: u32,
     /// UUID v4, created by the caller (this crate does no randomness, to stay wasm-clean).
@@ -29,8 +50,10 @@ pub struct Song {
     /// Per-chord voicing choices, keyed by chord-event id. Kept apart from the harmony so
     /// the chords can change without losing them. The value shape is not defined yet.
     #[serde(default)]
+    #[cfg_attr(feature = "specta", specta(type = BTreeMap<ChordId, JsonValue>))]
     pub voicing_overrides: BTreeMap<ChordId, Value>,
     #[serde(flatten)]
+    #[cfg_attr(feature = "specta", specta(skip))]
     pub extra: Extra,
 }
 
@@ -77,6 +100,7 @@ impl Song {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(default)]
 pub struct Meta {
     pub title: String,
@@ -91,6 +115,7 @@ pub struct Meta {
     pub time_signature: String,
     pub tags: Vec<String>,
     #[serde(flatten)]
+    #[cfg_attr(feature = "specta", specta(skip))]
     pub extra: Extra,
 }
 
@@ -110,6 +135,7 @@ impl Default for Meta {
 }
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Section {
     /// Display label; may differ from the map key (`"A (head)"`).
     pub label: String,
@@ -120,27 +146,33 @@ pub struct Section {
     #[serde(default)]
     pub endings: Vec<Ending>,
     #[serde(flatten)]
+    #[cfg_attr(feature = "specta", specta(skip))]
     pub extra: Extra,
 }
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Ending {
     #[serde(default)]
     pub bars: Vec<Bar>,
     #[serde(flatten)]
+    #[cfg_attr(feature = "specta", specta(skip))]
     pub extra: Extra,
 }
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Bar {
     /// Empty means a bar with no chord written (e.g. a sketch, or N.C.).
     #[serde(default)]
     pub chords: Vec<ChordEvent>,
     #[serde(flatten)]
+    #[cfg_attr(feature = "specta", specta(skip))]
     pub extra: Extra,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct ChordEvent {
     /// Stable id; `voicing_overrides` refers to chords by it.
     pub id: ChordId,
@@ -149,6 +181,7 @@ pub struct ChordEvent {
     pub symbol: String,
     pub beats: u32,
     #[serde(flatten)]
+    #[cfg_attr(feature = "specta", specta(skip))]
     pub extra: Extra,
 }
 

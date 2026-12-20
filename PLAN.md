@@ -1,0 +1,327 @@
+# Jazz Chart App — Build Plan for Claude Code
+
+How to use: put `CLAUDE.md` and this file in an empty repo root, start `claude` in that
+folder, and paste the prompts below one phase at a time. Review and commit after each phase.
+
+---
+
+## Current status (2026-12-20, session 2)
+
+| Phase | Status | Commits |
+|---|---|---|
+| 0 Prerequisites | ✅ Done | n/a |
+| 1 Scaffold | ✅ Done; CI not yet run (no git remote) | `8ca0a81` |
+| 2 Chord parsing | ✅ Done; gap: no `cargo doc` examples | `13326ce` |
+| 3 Chart model + text format | ✅ Done | `3777a27`, `0fa55c3`, *(uncommitted)* |
+| 4 Library + commands | 🟡 Partial: scan/index/atomic save done; no watching, setlists or commands | `3a8bbc1` |
+| 5–9 | ⬜ Not started | n/a |
+
+**Next up:** the rest of phase 4 (file watching, setlists, Tauri commands, library folder
+in app config). Each phase below has a **Status** note listing what's done, what differs
+from the prompt, and what's missing.
+
+### Decisions made along the way
+
+- **kord:** it needs nightly and misses common jazz spellings, so we wrote our own parser
+  and use kord as a reference (`docs/kord-evaluation.md`).
+- **Chord conventions** (confirmed): `C11` drops the 3rd; `C13` drops the 11th; `C7alt` =
+  1 3 b7 b9 #9 #11 b13. `CΔ`, `C-Δ` and `CmMaj` mean maj7, while `CM` and `Cmaj` mean a
+  triad. `CM6` = `C6`. `Cb9` = C-flat 9. The only alterations are b5 #5 b9 #9 #11 b13.
+  Standard lead-sheet readings win; rare usages are ignored for now.
+- **`.jchart` additions** (approved): chord-event `id` (8 chars `[a-z0-9]`). Endings are
+  `{ "bars": [...] }`; pass N plays `endings[N]`, and the last ending repeats.
+- **Text format extensions:** headers `title composer key style tempo time tags form`;
+  `[A: label]`; `1. |` endings; `#` comments. Printing is canonical; the format is lossy (no
+  ids, overrides or unknown fields).
+- **Validation:** errors block a save; warnings (bar beats, malformed ids, orphaned
+  overrides) don't.
+- **Generated TS types** (session 2): `Extra` (unknown fields) is left out of the TS
+  types; the keys still ride along on the objects and survive Immer-style copies. App code
+  imports the model from `app/src/model.ts`, which names the generated `_Serialize` shapes
+  (every field present, as Rust sends them). Fixtures: autumn-leaves kept as a sixth.
+- **Commit signing:** card key `B7EE5B7BA11A7862` needs the PIN and a tap; never retry
+  after "Bad PIN".
+
+---
+
+## Phase 0 — Prerequisites (do these yourself)
+
+```bash
+# Rust (stable)
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+rustup default stable
+
+# Node 20+ (via nvm, fnm, or your package manager)
+
+# macOS
+xcode-select --install
+
+# Linux (Debian/Ubuntu) — Tauri system deps
+sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
+  libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+git init
+```
+
+Check the current Tauri prerequisites page for your distro if anything fails.
+
+**Status: ✅ Done.** Node 22, Rust stable and the Linux deps are installed. Differences:
+- This apt list differs from the one in our CI workflow and README, which use
+  `libsoup-3.0-dev libgtk-3-dev` and leave out `libxdo-dev libssl-dev curl wget file`.
+  The app builds and runs either way; align the lists if CI complains.
+- `just` isn't installed locally (`cargo install just`).
+
+---
+
+## Phase 1 — Scaffold the workspace
+
+**Prompt:**
+> Read CLAUDE.md. Scaffold the repository exactly as laid out there: a Cargo workspace with
+> crates `theory-core`, `chart-model`, `chart-io`, `library`, and a Tauri 2 app in `app/`
+> using the React + TypeScript + Vite template. Wire `app/src-tauri` into the workspace.
+> Add a `ping` command that returns the crate versions and show it in the React UI.
+> Set up `cargo fmt`, `clippy -D warnings`, ESLint, Prettier, Vitest, and a `Makefile` or
+> `justfile` with `dev`, `test`, `lint`. Add a GitHub Actions CI workflow running tests and
+> lint on macOS and Ubuntu.
+>
+> Then evaluate the `kord` crate: does it build on stable, what does its chord parser cover
+> (check against the grammar in CLAUDE.md), and what is its license? Write findings to
+> `docs/kord-evaluation.md` and recommend either depending on it or writing our own parser
+> using it as reference. Stop and wait for my decision.
+
+**Done when:** `npm run tauri dev` opens a window showing the ping result; CI is green.
+
+**Status: ✅ Done (`8ca0a81`), with two "done when" checks still open.**
+- `tauri dev` launched and ran without errors, but nobody has looked at the window yet.
+- CI has never run: there's no git remote. The first push will be its first run.
+- Kord evaluated; decision: our own parser.
+- Extras not in the prompt: the bundle id `com.garethsuarez.guidetone`, a wasm32 check for
+  the Tauri-free crates in lint, and a bindings-staleness check in CI.
+
+---
+
+## Phase 2 — Chord parsing and pitch sets (`theory-core`)
+
+**Prompt:**
+> Implement the chord-symbol parser in `theory-core` per the grammar in CLAUDE.md (following
+> the kord decision in docs/kord-evaluation.md). Types: `Note`, `PitchClass`, `Interval`,
+> `Quality`, `Extension`, `Alteration`, `Chord { root, quality, extensions, alterations,
+> bass, original_symbol }`. Provide `parse(&str) -> Result<Chord, ParseError>` with good
+> error spans, `Chord::pitch_classes()`, `Chord::spelled_notes()` with correct enharmonic
+> spelling, and a canonical `Display`. Write table-driven tests for at least 60 symbols,
+> including Cmaj7#11, F7alt, Bø7, C°7, D7(b9,b13)/F#, Ebm(maj7), G13sus, C6/9, unicode forms,
+> and invalid inputs. Add a proptest that display→parse round-trips.
+
+**Done when:** all tests pass; `cargo doc` has examples for the public API.
+
+**Status: ✅ Done (`13326ce`), with one gap.** All the symbols named in the prompt parse
+correctly. The table test has about 70 canonical rows (about 220 spellings), and the
+proptest checks the round trip.
+
+Differences from the prompt:
+- **Names:**
+  - `NoteName` instead of `Note`.
+  - `ChordSymbol` instead of `Chord`, with fields `root, quality, major_seventh, extension,
+    sus, alterations, added, omitted, alt, bass`.
+  - `ChordSymbol::parse` (and `FromStr`) instead of a free `parse()`.
+  - `notes()` instead of `spelled_notes()`.
+- **No `original_symbol`:** CLAUDE.md says the document stores the symbol as written
+  (`ChordEvent.symbol`), and the parser deliberately normalizes. Add the field if the UI
+  needs it.
+- **Error location:** errors carry a char `position`, not a start–end span.
+- **Gap:** `cargo doc` builds cleanly, but there are no doc examples yet.
+
+---
+
+## Phase 3 — Chart model and text format (`chart-model`)
+
+**Prompt:**
+> Implement `chart-model` per the file format and invariants in CLAUDE.md: `Song`, `Meta`,
+> `Section`, `Bar`, `ChordEvent` (with stable id), `Ending`, `VoicingOverride`, serde JSON,
+> `schema_version` with a migration framework (`migrate(value) -> Song`), and preservation of
+> unknown fields. Implement the chart text format parser and printer with round-trip tests.
+> Add 5 fixture songs in `/fixtures` (use original or public-domain progressions, e.g. a
+> blues, rhythm changes, a minor ii–V–i tune, an AABA form, one with first/second endings).
+> Generate TypeScript types with tauri-specta (or ts-rs if tauri-specta is a poor fit — tell
+> me why) into `app/src/generated/`.
+
+**Done when:** JSON and text round-trip for all fixtures; TS types build in the frontend.
+
+**Status: ✅ Done (`3777a27`, `0fa55c3`, plus the session 2 change, not yet committed).**
+
+Done:
+- `Song`, `Meta`, `Section`, `Bar`, `ChordEvent` with a stable id, and `Ending`.
+- serde JSON, `schema_version` with step-wise migrations, unknown fields kept at every
+  level.
+- Validation and `played_bars` (both extras).
+- The text format parser and printer, with round-trip proptests.
+- **Fixtures:** six `.jchart`/`.chart` pairs. Five are original tunes with made-up titles:
+  - `tuesday-blues`: jazz blues in F.
+  - `quick-changes`: rhythm changes, AABA, with the A turnaround as 1st/2nd endings.
+  - `lantern-waltz`: D minor ii–V–i tune in 3/4, with explicit beats.
+  - `harbor-lights`: AABA ballad, with unicode symbols (`C7♭9`, `Gø7`).
+  - `two-roads`: intro plus an A with endings of different lengths.
+
+  The sixth, `autumn-leaves`, is kept from before.
+  `crates/chart-model/tests/fixtures.rs` runs over every pair in the folder:
+  - JSON saves byte-identical and validates cleanly.
+  - Text prints byte-identical and matches the JSON.
+  - Every symbol parses with theory-core.
+  - Endings play as specified.
+- **TS types:** `specta::Type` derives behind an optional `specta` feature of chart-model,
+  so the wasm build stays clean. The app registers `Song`, and the bindings now go to
+  `app/src/generated/bindings.ts`. `app/src/model.ts` names the shapes for app code.
+  Vitest checks a typed literal and that every fixture fits.
+
+Differences:
+- **No `VoicingOverride` type:** overrides are stored as raw JSON until phase 6 defines
+  their shape. In TS they are `JsonValue`, a specta-only type. specta refuses to export
+  `serde_json::Value` because its numbers may be 64-bit.
+- **Migration API:** `Song::from_json` runs the migrations; there's no public
+  `migrate(value) -> Song`.
+- **Two TS shapes per type:** `#[serde(default)]` gives each type a `_Serialize` shape
+  (every field present) and a `_Deserialize` shape (defaults optional). tauri-specta will
+  use each one where it belongs once phase 4 adds commands.
+- **Text format clarification:** an ending's first bar is always spelled out when
+  printed. Parsing still accepts `%` there.
+
+---
+
+## Phase 4 — Library: files, index, save (`library` + Tauri commands)
+
+**Prompt:**
+> Implement the hybrid storage in CLAUDE.md. In `library`: scan a user-chosen library folder
+> for `*.jchart`, build a SQLite index (rusqlite, bundled) in the app data dir with title,
+> composer, key, style, tempo, tags, path, mtime, id; rebuild the index if missing or
+> corrupt; watch the folder with `notify` and update incrementally; atomic save (temp file in
+> same dir, fsync, rename); setlists as `*.jset` JSON files listing song ids. Expose Tauri
+> commands: `choose_library_folder`, `list_songs(query, filters)`, `load_song`, `save_song`,
+> `new_song`, `delete_song` (move to trash, not hard delete), `list_setlists`, `save_setlist`.
+> Persist the chosen library folder in app config. Write integration tests with a temp dir.
+
+**Done when:** I can pick a folder, see fixtures listed, search by title/key/tag, and edits
+saved externally show up without restarting.
+
+**Status: 🟡 Partial (`3a8bbc1`).**
+
+Done:
+- Folder scan for `*.jchart`.
+- SQLite index (rusqlite, bundled) with title, composer, key, style, tempo, tags, path,
+  mtime and id, plus size, time signature and load error.
+- The index is rebuilt when missing, corrupt or from another schema version.
+- Atomic save, plus validate-before-save.
+- Text search across title, composer, key, style and tags, through a `Library` type.
+
+Missing:
+- Folder watching with `notify`. This plan names the crate, which settles the question
+  from last session.
+- `*.jset` setlists.
+- All Tauri commands: `choose_library_folder`, `list_songs(query, filters)`, `load_song`,
+  `save_song`, `new_song`, `delete_song`, `list_setlists`, `save_setlist`.
+- Search filters: today there's only one free-text query.
+- Remembering the chosen library folder in app config.
+- Move-to-trash on delete, which needs a dependency such as `trash`. Ask first.
+- Integration tests in `crates/library/tests/`. Today there are unit tests using temp
+  dirs.
+
+---
+
+## Phase 5 — Editor UI and chart rendering (React)
+
+**Prompt:**
+> Build the editor. Zustand store holding the open `Song` with Immer and patch-based
+> undo/redo (Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z). Library sidebar (search, filters, setlists).
+> Chart view: custom SVG renderer for a lead-sheet style chord chart — section labels,
+> 4 bars per line by default, barlines, repeats, first/second endings, `%` bar repeats,
+> multiple chords per bar, jazz-style chord typography (superscript extensions, ø, Δ option).
+> Editing: click a bar to edit its chords inline (validated live via `parse_chord`), add /
+> remove / reorder sections and bars, edit form and metadata, and a "text mode" toggle that
+> edits the chart text format directly. Dirty-state indicator and save prompt on close.
+> Keep the renderer a pure function `Song -> SVG layout` so it can move to Rust later.
+
+**Done when:** I can create, edit, and save a full tune without touching JSON.
+
+**Status: ⬜ Not started.**
+
+---
+
+## Phase 6 — Voicings, inversions, fingerings
+
+**Prompt:**
+> In `theory-core`: piano voicing generator (shell, rootless A/B, drop-2, upper-structure
+> triads, all inversions) within a configurable range, and a guitar fingering search per
+> CLAUDE.md (standard tuning, configurable tuning and capo; span limit; required tones;
+> ranked by position and voice-leading distance from the previous chord). Expose
+> `voicings(symbol, instrument, options, previous)` as a Tauri command. In the UI: a
+> diagram panel for the selected chord with a piano keyboard SVG and guitar chord-box SVG
+> (custom SVG, or SVGuitar if simpler), next/prev voicing, and "pin this voicing" which
+> writes to `voicing_overrides`. Toggle to show diagrams inline under the chart.
+
+**Done when:** every fixture chord shows at least one playable guitar fingering and piano
+voicing; proptests assert required tones and span limits.
+
+**Status: ⬜ Not started.**
+
+---
+
+## Phase 7 — Analysis and suggestions
+
+**Prompt:**
+> Implement harmonic analysis in `theory-core`: key estimation per section, roman numeral /
+> function labels, detection of ii–V(–I) units, secondary dominants and tritone subs.
+> Implement suggestions as a rule registry: each rule has an id, name, description,
+> `applies(context) -> bool`, and `apply(context) -> Vec<Suggestion>` where a suggestion is a
+> replacement for a span of chord events. Rules: available extensions by function, tritone
+> sub, related ii insertion, backdoor ii–V, diminished passing chord, chromatic approach,
+> Coltrane changes (flag as advanced). Also "suggest next chord" from the current context.
+> UI: suggestions panel for the selection with preview (render the substituted bars) and
+> accept/reject; accepting is a normal undoable edit. Optional roman-numeral overlay on the
+> chart. Each rule gets its own test file with before/after progressions.
+
+**Done when:** selecting a ii–V–I offers sensible subs and accepting one is undoable.
+
+**Status: ⬜ Not started.**
+
+---
+
+## Phase 8 — Import and export (`chart-io`)
+
+**Prompt:**
+> Implement in `chart-io`, each behind a trait `Importer` / `Exporter` with fixtures and
+> round-trip tests where the format allows: (1) iReal Pro — parse `irealb://` and
+> `irealbook://` URLs and exported HTML playlists, including the obfuscated chord string,
+> section markers, repeats, endings, and time signatures; export a single song back to an
+> `irealb://` URL. (2) ChordPro — import/export `{title}`, `{key}`, sections, and inline
+> chords. (3) MusicXML — export harmony elements with measures and sections; import harmony
+> from MusicXML lead sheets. (4) PDF — export the rendered chart via the webview print
+> pipeline with a clean print stylesheet. Add Tauri commands and File menu items for
+> import (single file, URL paste, batch playlist into the library) and export. Report
+> unparseable chords per bar instead of failing the whole import.
+
+**Done when:** a real iReal Pro playlist imports into the library with a per-song report.
+
+**Status: ⬜ Not started.**
+
+---
+
+## Phase 9 — Polish, packaging, iPad prep
+
+**Prompt:**
+> Add: app menus and keyboard shortcuts, transpose (whole song or section, with correct
+> spelling), preferences (instrument, tuning, voicing defaults, chord typography), dark mode,
+> debounced autosave, crash-safe recovery of unsaved edits. Package signed builds for macOS
+> (.dmg) and Linux (AppImage + .deb). Then audit iPad readiness: touch target sizes,
+> hover-only interactions, file access via the app Documents folder / Files app, and run
+> `tauri ios init`. Write `docs/ipad-port.md` listing what works and what needs changes.
+
+**Status: ⬜ Not started.**
+
+---
+
+## Later ideas
+
+- MIDI playback of the chart with chosen voicings (Rust side or Tone.js).
+- Rust-side chart layout returning SVG (shared by desktop, iPad and a WASM web build).
+- Sync / collaboration via Automerge.
+- Practice features: loop sections, tempo trainer, random-key drills.
+

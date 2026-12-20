@@ -44,10 +44,11 @@ fmt:
     cargo fmt --all
     npm --prefix {{app}} run format
 
-# Regenerate app/src/bindings.ts from the Rust command/type definitions.
+# Regenerate app/src/generated/bindings.ts from the Rust command/type definitions.
 bindings:
     cargo test -p guidetone-app --lib export_ts_bindings
 
-# Fail if app/src/bindings.ts is out of date with the Rust types (used in CI).
+# Fail if app/src/generated/bindings.ts is out of date with the Rust types (used in CI).
 check-bindings: bindings
-    git diff --exit-code -- {{app}}/src/bindings.ts
+    git diff --exit-code -- {{app}}/src/generated
+    @test -z "$(git status --porcelain -- {{app}}/src/generated)" || (git status --short -- {{app}}/src/generated; exit 1)

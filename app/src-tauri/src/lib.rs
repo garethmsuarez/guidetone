@@ -27,15 +27,19 @@ fn ping() -> PingResponse {
     }
 }
 
-/// Absolute path of the generated TypeScript bindings (`app/src/bindings.ts`).
-pub const BINDINGS_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../src/bindings.ts");
+/// Absolute path of the generated TypeScript bindings (`app/src/generated/bindings.ts`).
+pub const BINDINGS_PATH: &str =
+    concat!(env!("CARGO_MANIFEST_DIR"), "/../src/generated/bindings.ts");
 
 /// The single list of IPC commands, shared by the runtime and the bindings exporter.
+/// Model types no command uses yet are listed with `.typ` so the frontend has them.
 pub fn specta_builder() -> Builder<tauri::Wry> {
-    Builder::<tauri::Wry>::new().commands(collect_commands![ping])
+    Builder::<tauri::Wry>::new()
+        .commands(collect_commands![ping])
+        .typ::<guidetone_chart_model::Song>()
 }
 
-/// Writes `app/src/bindings.ts` from the Rust command and type definitions.
+/// Writes `app/src/generated/bindings.ts` from the Rust command and type definitions.
 pub fn export_bindings() {
     specta_builder()
         .export(

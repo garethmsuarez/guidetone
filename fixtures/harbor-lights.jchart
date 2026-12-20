@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "id": "ca8a33e2-72e3-436e-b0b0-984b6ac674e4",
+  "meta": {
+    "title": "Harbor Lights at Dawn",
+    "composer": "",
+    "key": "Eb major",
+    "style": "Ballad",
+    "tempo": 64,
+    "time_signature": "4/4",
+    "tags": [
+      "ballad",
+      "aaba",
+      "fixture"
+    ]
+  },
+  "form": [
+    "A",
+    "A",
+    "B",
+    "A"
+  ],
+  "sections": {
+    "A": {
+      "label": "A",
+      "bars": [
+        {
+          "chords": [
+            {
+              "id": "xyp8azxd",
+              "symbol": "Ebmaj9",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "o61cmtmr",
+              "symbol": "Cm11",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "fwmtywd3",
+              "symbol": "Fm9",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "jnilyipg",
+              "symbol": "Bb13sus4",
+              "beats": 2
+            },
+            {
+              "id": "w5w5b47t",
+              "symbol": "Bb7#9",
+              "beats": 2
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "ktdqadig",
+              "symbol": "Gm7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "vgojkx3k",
+              "symbol": "C7♭9",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "fyrkd5u3",
+              "symbol": "Fm7",
+              "beats": 2
+            },
+            {
+              "id": "8agp4e8x",
+              "symbol": "B♭7",
+              "beats": 2
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "71plcdz8",
+              "symbol": "Ebmaj7",
+              "beats": 2
+            },
+            {
+              "id": "ic3mvlq5",
+              "symbol": "Gø7",
+              "beats": 1
+            },
+            {
+              "id": "u1ovte84",
+              "symbol": "C7b9",
+              "beats": 1
+            }
+          ]
+        }
+      ],
+      "endings": []
+    },
+    "B": {
+      "label": "B",
+      "bars": [
+        {
+          "chords": [
+            {
+              "id": "fczjbcrb",
+              "symbol": "Abmaj7#11",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "jdzrxg1x",
+              "symbol": "Abm6",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "xjprchml",
+              "symbol": "Gm7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "mabmt64h",
+              "symbol": "C7alt",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "0fswt2zo",
+              "symbol": "F13",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "o7n27g68",
+              "symbol": "F13",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "mv892zav",
+              "symbol": "Fm7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "b9xft2wc",
+              "symbol": "E7#11",
+              "beats": 2
+            },
+            {
+              "id": "gssygu2n",
+              "symbol": "Bb7sus4",
+              "beats": 2
+            }
+          ]
+        }
+      ],
+      "endings": []
+    }
+  },
+  "voicing_overrides": {}
+}

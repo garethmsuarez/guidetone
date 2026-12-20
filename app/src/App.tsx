@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { commands, type PingResponse } from "./bindings";
+import { commands, type PingResponse } from "./generated/bindings";
 import "./App.css";
 
 type PingState =

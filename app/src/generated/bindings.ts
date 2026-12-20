@@ -49,6 +49,81 @@ export const tauriEvents = {
 };
 
 /* Types */
+export type Bar = Bar_Serialize | Bar_Deserialize;
+
+export type Bar_Deserialize = {
+	/**  Empty means a bar with no chord written (e.g. a sketch, or N.C.). */
+	chords?: ChordEvent[],
+};
+
+export type Bar_Serialize = {
+	/**  Empty means a bar with no chord written (e.g. a sketch, or N.C.). */
+	chords: ChordEvent[],
+};
+
+export type ChordEvent = {
+	/**  Stable id; `voicing_overrides` refers to chords by it. */
+	id: ChordId,
+	/**
+	 *  The symbol exactly as written. Parse it with `guidetone-theory-core`; never
+	 *  rewrite it here, so that parser improvements apply to old files.
+	 */
+	symbol: string,
+	beats: number,
+};
+
+/**
+ *  Stable id of a chord event, unique within its song: 8 characters from `[a-z0-9]`,
+ *  e.g. `k3f9x2qa`. Other ids are accepted on load (see [`is_well_formed`](Self::is_well_formed))
+ *  so a hand-edited file still opens; validation reports them.
+ */
+export type ChordId = string;
+
+export type Ending = Ending_Serialize | Ending_Deserialize;
+
+export type Ending_Deserialize = {
+	bars?: Bar_Deserialize[],
+};
+
+export type Ending_Serialize = {
+	bars: Bar_Serialize[],
+};
+
+/**
+ *  TypeScript shape of arbitrary JSON, for fields held as [`Value`]. specta's own
+ *  mapping of `Value` is refused by the exporter because a JSON number may be an `i64`;
+ *  JavaScript reads every JSON number as a `number` anyway.
+ */
+export type JsonValue = null | boolean | number | null | string | JsonValue[] | { [key in string]: JsonValue };
+
+export type Meta = Meta_Serialize | Meta_Deserialize;
+
+export type Meta_Deserialize = {
+	title?: string,
+	composer?: string,
+	/**  As written, e.g. `"G minor"`. */
+	key?: string,
+	style?: string,
+	/**  Beats per minute. */
+	tempo?: number | null,
+	/**  As written, e.g. `"4/4"`; see [`TimeSignature`](crate::TimeSignature). */
+	time_signature?: string,
+	tags?: string[],
+};
+
+export type Meta_Serialize = {
+	title: string,
+	composer: string,
+	/**  As written, e.g. `"G minor"`. */
+	key: string,
+	style: string,
+	/**  Beats per minute. */
+	tempo?: number,
+	/**  As written, e.g. `"4/4"`; see [`TimeSignature`](crate::TimeSignature). */
+	time_signature: string,
+	tags: string[],
+};
+
 /**  Versions of the app shell and every guidetone crate it links. */
 export type PingResponse = {
 	app: string,
@@ -56,6 +131,62 @@ export type PingResponse = {
 	chart_model: string,
 	chart_io: string,
 	library: string,
+};
+
+export type Section = Section_Serialize | Section_Deserialize;
+
+export type Section_Deserialize = {
+	/**  Display label; may differ from the map key (`"A (head)"`). */
+	label: string,
+	bars?: Bar_Deserialize[],
+	/**
+	 *  The Nth time the form plays this section, it plays `bars` then `endings[N]`; when
+	 *  the form plays it more times than there are endings, the last ending repeats.
+	 */
+	endings?: Ending_Deserialize[],
+};
+
+export type Section_Serialize = {
+	/**  Display label; may differ from the map key (`"A (head)"`). */
+	label: string,
+	bars: Bar_Serialize[],
+	/**
+	 *  The Nth time the form plays this section, it plays `bars` then `endings[N]`; when
+	 *  the form plays it more times than there are endings, the last ending repeats.
+	 */
+	endings: Ending_Serialize[],
+};
+
+export type Song = Song_Serialize | Song_Deserialize;
+
+export type Song_Deserialize = {
+	schema_version: number,
+	/**  UUID v4, created by the caller (this crate does no randomness, to stay wasm-clean). */
+	id: string,
+	meta?: Meta_Deserialize,
+	/**  Section keys in playing order, e.g. `["A", "A", "B", "A"]`. Repeats never copy bars. */
+	form?: string[],
+	sections?: { [key in string]: Section_Deserialize },
+	/**
+	 *  Per-chord voicing choices, keyed by chord-event id. Kept apart from the harmony so
+	 *  the chords can change without losing them. The value shape is not defined yet.
+	 */
+	voicing_overrides?: { [key in ChordId]: JsonValue },
+};
+
+export type Song_Serialize = {
+	schema_version: number,
+	/**  UUID v4, created by the caller (this crate does no randomness, to stay wasm-clean). */
+	id: string,
+	meta: Meta_Serialize,
+	/**  Section keys in playing order, e.g. `["A", "A", "B", "A"]`. Repeats never copy bars. */
+	form: string[],
+	sections: { [key in string]: Section_Serialize },
+	/**
+	 *  Per-chord voicing choices, keyed by chord-event id. Kept apart from the harmony so
+	 *  the chords can change without losing them. The value shape is not defined yet.
+	 */
+	voicing_overrides: { [key in ChordId]: JsonValue },
 };
 
 /* Tauri Specta runtime */

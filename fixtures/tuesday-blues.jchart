@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "id": "c15c0289-ec2d-4a91-a7ec-8e65a18debbe",
+  "meta": {
+    "title": "Tuesday Blues",
+    "composer": "",
+    "key": "F major",
+    "style": "Medium Swing",
+    "tempo": 132,
+    "time_signature": "4/4",
+    "tags": [
+      "blues",
+      "fixture"
+    ]
+  },
+  "form": [
+    "A"
+  ],
+  "sections": {
+    "A": {
+      "label": "Chorus",
+      "bars": [
+        {
+          "chords": [
+            {
+              "id": "wno9wsd6",
+              "symbol": "F7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "lv4wa0nf",
+              "symbol": "Bb7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "fbb3amhf",
+              "symbol": "F7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "ucvadlfp",
+              "symbol": "Cm7",
+              "beats": 2
+            },
+            {
+              "id": "vys9auji",
+              "symbol": "F7",
+              "beats": 2
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "jzdsphpz",
+              "symbol": "Bb7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "yzsrgyxb",
+              "symbol": "Bdim7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "g5zi8u5x",
+              "symbol": "F7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "zhoblej5",
+              "symbol": "D7b9",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "c51uf6ak",
+              "symbol": "Gm7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "mv0d41ki",
+              "symbol": "C7",
+              "beats": 4
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "4s9a8391",
+              "symbol": "F7",
+              "beats": 2
+            },
+            {
+              "id": "yped4bld",
+              "symbol": "D7",
+              "beats": 2
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "xcnvx0og",
+              "symbol": "Gm7",
+              "beats": 2
+            },
+            {
+              "id": "1lbdwwqv",
+              "symbol": "C7",
+              "beats": 2
+            }
+          ]
+        }
+      ],
+      "endings": []
+    }
+  },
+  "voicing_overrides": {}
+}

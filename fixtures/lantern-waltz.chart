@@ -1,0 +1,17 @@
+title: Lantern Waltz
+key: D minor
+style: Jazz Waltz
+tempo: 168
+time: 3/4
+tags: minor, waltz, fixture
+form: A B
+
+[A]
+| Dm6 | DmMaj7 | Dm7 | Dm6 |
+| Em7b5 | A7b9 | Dm6 | % |
+| Gm7 | C7 | Fmaj7 | Bbmaj7#11 |
+| Em7b5 | A7alt | Dm/C | Bbmaj7 |
+
+[B]
+| Gm9 | C13 | Fmaj9 | % |
+| Em7b5(2) A7b9(1) | Dm(maj7)(2) Dm7(1) | Em7b5 | A7#9#5 |

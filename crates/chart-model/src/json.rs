@@ -64,21 +64,6 @@ mod tests {
     use crate::{ChordEvent, ChordId, Section};
     use serde_json::json;
 
-    const AUTUMN_LEAVES: &str = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../fixtures/autumn-leaves.jchart"
-    ));
-
-    #[test]
-    fn fixture_loads_validates_and_saves_byte_identical() {
-        let song = Song::from_json(AUTUMN_LEAVES).unwrap();
-        assert_eq!(song.meta.title, "Autumn Leaves");
-        assert_eq!(song.form, ["A", "A", "B", "C"]);
-        assert_eq!(song.sections["A"].bars[0].chords[0].symbol, "Cm7");
-        assert!(song.validate().is_empty(), "{:#?}", song.validate());
-        assert_eq!(song.to_json(), AUTUMN_LEAVES);
-    }
-
     #[test]
     fn minimal_document_fills_defaults() {
         let song = Song::from_json(r#"{ "schema_version": 1, "id": "x" }"#).unwrap();

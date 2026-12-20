@@ -19,8 +19,8 @@ just dev        # run the desktop app with hot reload
 just test       # cargo test + vitest
 just lint       # fmt check, clippy -D warnings, wasm guard, eslint, prettier, tsc
 just fmt        # format everything
-just bindings   # regenerate app/src/bindings.ts from Rust types (tauri-specta)
+just bindings   # regenerate app/src/generated/bindings.ts from Rust types (tauri-specta)
 ```
 
-`app/src/bindings.ts` is generated: never edit it by hand. Commit it after `just bindings`;
+`app/src/generated/bindings.ts` is generated: never edit it by hand. Commit it after `just bindings`;
 CI fails if it is stale.

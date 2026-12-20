@@ -1,0 +1,262 @@
+{
+  "schema_version": 1,
+  "id": "ed8f01db-e414-4b1d-89a9-817b8a6f46b3",
+  "meta": {
+    "title": "Lantern Waltz",
+    "composer": "",
+    "key": "D minor",
+    "style": "Jazz Waltz",
+    "tempo": 168,
+    "time_signature": "3/4",
+    "tags": [
+      "minor",
+      "waltz",
+      "fixture"
+    ]
+  },
+  "form": [
+    "A",
+    "B"
+  ],
+  "sections": {
+    "A": {
+      "label": "A",
+      "bars": [
+        {
+          "chords": [
+            {
+              "id": "bfi2wqtm",
+              "symbol": "Dm6",
+              "beats": 3
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "1v1492xs",
+              "symbol": "DmMaj7",
+              "beats": 3
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "gjdw376t",
+              "symbol": "Dm7",
+              "beats": 3
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "hh5jtlhs",
+              "symbol": "Dm6",
+              "beats": 3
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "ebkx4ti8",
+              "symbol": "Em7b5",
+              "beats": 3
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "wcze7nxl",
+              "symbol": "A7b9",
+              "beats": 3
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "owbui6cr",
+              "symbol": "Dm6",
+              "beats": 3
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "g9ds7zkl",
+              "symbol": "Dm6",
+              "beats": 3
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "yo69scy8",
+              "symbol": "Gm7",
+              "beats": 3
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "taum9j0c",
+              "symbol": "C7",
+              "beats": 3
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "2epnjpuo",
+              "symbol": "Fmaj7",
+              "beats": 3
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "ppqdf8eo",
+              "symbol": "Bbmaj7#11",
+              "beats": 3
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "u2y3gqwd",
+              "symbol": "Em7b5",
+              "beats": 3
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "sdwz8syy",
+              "symbol": "A7alt",
+              "beats": 3
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "orei8arg",
+              "symbol": "Dm/C",
+              "beats": 3
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "3fd655j0",
+              "symbol": "Bbmaj7",
+              "beats": 3
+            }
+          ]
+        }
+      ],
+      "endings": []
+    },
+    "B": {
+      "label": "B",
+      "bars": [
+        {
+          "chords": [
+            {
+              "id": "ygo4uxdi",
+              "symbol": "Gm9",
+              "beats": 3
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "j1oq4f0g",
+              "symbol": "C13",
+              "beats": 3
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "o1b27ar3",
+              "symbol": "Fmaj9",
+              "beats": 3
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "s3diin4x",
+              "symbol": "Fmaj9",
+              "beats": 3
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "d7nhd7b1",
+              "symbol": "Em7b5",
+              "beats": 2
+            },
+            {
+              "id": "3h7q9lum",
+              "symbol": "A7b9",
+              "beats": 1
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "elyo1spp",
+              "symbol": "Dm(maj7)",
+              "beats": 2
+            },
+            {
+              "id": "3daoncil",
+              "symbol": "Dm7",
+              "beats": 1
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "6trywuzt",
+              "symbol": "Em7b5",
+              "beats": 3
+            }
+          ]
+        },
+        {
+          "chords": [
+            {
+              "id": "juj4e734",
+              "symbol": "A7#9#5",
+              "beats": 3
+            }
+          ]
+        }
+      ],
+      "endings": []
+    }
+  },
+  "voicing_overrides": {}
+}
