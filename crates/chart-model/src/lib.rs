@@ -35,7 +35,8 @@ pub use text::{
 pub use time_signature::{TimeSignature, TimeSignatureError};
 pub use validate::{Issue, Severity};
 pub use voicings::{
-    BarreView, ChordVoicings, GuitarView, PianoView, PinnedInfo, VoicingSettings, chord_voicings,
+    BarreView, ChordDiagram, ChordVoicings, Diagram, GuitarView, PianoView, PinnedInfo,
+    VoicingSettings, chord_voicings, song_diagrams,
 };
 
 /// The `schema_version` this build reads and writes. Every bump needs a migration step

@@ -15,10 +15,10 @@ folder, and paste the prompts below one phase at a time. Review and commit after
 | 3 Chart model + text format | ✅ Done | `3777a27`, `0fa55c3`, `fdb3679` |
 | 4 Library + commands | ✅ Done (folder picker checked by hand) | `3a8bbc1`, `6e6e374` |
 | 5 Editor + rendering | ✅ Done (store, shell, chart rendering, editing, text mode) | `81392f6`, `8cf1012`, `567e422`, `7a72af1` |
-| 6 Voicings + fingerings | 🟡 Steps 1–3 of 4 done (piano, guitar, diagram panel and pins) | `598fe81`, `87ad83f`, *(uncommitted)* |
+| 6 Voicings + fingerings | ✅ Done | `598fe81`, `87ad83f`, `fd7dffb`, *(uncommitted)* |
 | 7–9 | ⬜ Not started | n/a |
 
-**Next up:** phase 6, step 4: inline diagrams under the chart. Each phase below has a
+**Next up:** phase 7, analysis and suggestions. Each phase below has a
 **Status** note listing what's done, what differs from the prompt, and what's missing.
 
 ### Decisions made along the way
@@ -402,7 +402,7 @@ Not planned yet:
 **Done when:** every fixture chord shows at least one playable guitar fingering and piano
 voicing; proptests assert required tones and span limits.
 
-**Status: 🟡 In progress, steps 1–3 of 4 done.**
+**Status: ✅ Done (4 steps).**
 
 Steps:
 1. Piano voicings in `theory-core`.
@@ -518,6 +518,27 @@ Step 3, the command, diagram panel and pins:
 - **Not yet:** piano range and guitar tuning aren't editable in the UI (defaults E2–C6
   and standard tuning; capo is).
 - Checked visually: keyboard and chord boxes rendered to images (headless Firefox).
+
+Step 4, diagrams under the chart:
+- **`song_diagrams(song, settings)`** walks the song in playing order and gives each
+  chord its pin, else its best voicing leading from what the chord before shows. Chords
+  come in first-played order, then chords of sections the form doesn't play.
+  - A diagram is piano or guitar (with `pinned` and the pin's `problems`), `none` when
+    nothing fits, or `error` when the symbol can't be read.
+- **`chord_voicings` now leads from the same chain**, not from the previous chord's
+  unled best, so the panel's first choice is exactly the chart's diagram (tested).
+- **Speed:** a tune's guitar diagrams take 60–160 ms in release. Unoptimized they took
+  1.6 s, so `theory-core` is built at `opt-level = 3` in dev and test profiles too
+  (200 ms). Both voicing commands are `async`, so the search is off the main thread.
+- **UI:** a "Diagrams" checkbox in the chart options (kept in local storage) shows
+  cards under the chart, grouped by section, with their own Piano/Guitar switch and capo.
+  - Each card shows the symbol, "pinned" or "pin doesn't fit" (with the problems as a
+    tooltip), and a compact keyboard with a notes and degrees caption, or a chord box with
+    its tab.
+  - Clicking a card selects its bar, which opens the voicing panel.
+  - Requests wait 200 ms after an edit.
+- **Done when:** `every_fixture_chord_has_a_piano_voicing_and_a_guitar_fingering`
+  passes; the proptests check required tones and the span limit.
 
 ---
 

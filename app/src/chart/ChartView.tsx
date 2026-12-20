@@ -7,6 +7,8 @@ import type { Song } from "../model";
 import { BarEditor, type Move } from "./BarEditor";
 import { ChartSvg } from "./ChartSvg";
 import { DEFAULT_OPTIONS, layoutChart } from "./layout";
+import { ChartDiagrams } from "../voicing/ChartDiagrams";
+import { useVoicingSettings } from "../voicing/settings";
 import { useChartSettings } from "./settings";
 import { useParsedChords } from "./useParsedChords";
 
@@ -33,6 +35,8 @@ interface Props {
 export function ChartView({ song, onSelectBar }: Props) {
   const majorSeventh = useChartSettings((s) => s.majorSeventh);
   const setMajorSeventh = useChartSettings((s) => s.setMajorSeventh);
+  const showDiagrams = useVoicingSettings((s) => s.showDiagrams);
+  const setShowDiagrams = useVoicingSettings((s) => s.setShowDiagrams);
   const edit = useDocument((s) => s.edit);
   const symbols = useMemo(() => symbolsOf(song), [song]);
   const parsed = useParsedChords(symbols);
@@ -170,18 +174,30 @@ export function ChartView({ song, onSelectBar }: Props) {
         ) : (
           <p className="hint">Click a bar to type its chords.</p>
         )}
-        <label>
-          Major seventh
-          <select
-            value={majorSeventh}
-            onChange={(e) => {
-              setMajorSeventh(e.target.value === "maj" ? "maj" : "triangle");
-            }}
-          >
-            <option value="triangle">Δ7</option>
-            <option value="maj">maj7</option>
-          </select>
-        </label>
+        <div className="options">
+          <label>
+            Major seventh
+            <select
+              value={majorSeventh}
+              onChange={(e) => {
+                setMajorSeventh(e.target.value === "maj" ? "maj" : "triangle");
+              }}
+            >
+              <option value="triangle">Δ7</option>
+              <option value="maj">maj7</option>
+            </select>
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={showDiagrams}
+              onChange={(e) => {
+                setShowDiagrams(e.target.checked);
+              }}
+            />
+            Diagrams
+          </label>
+        </div>
       </div>
       <div ref={svgHost}>
         <ChartSvg
@@ -203,6 +219,15 @@ export function ChartView({ song, onSelectBar }: Props) {
           )}
         </ChartSvg>
       </div>
+      {showDiagrams && (
+        <ChartDiagrams
+          song={song}
+          selected={selected}
+          onSelect={(bar) => {
+            setSelection({ bar, editing: false });
+          }}
+        />
+      )}
     </section>
   );
 }

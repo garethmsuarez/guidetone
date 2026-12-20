@@ -10,7 +10,9 @@
 import type {
   BarCell,
   BarreView,
+  ChordDiagram_Serialize,
   ChordVoicings_Serialize,
+  Diagram_Serialize,
   GuitarPin_Serialize,
   GuitarView_Serialize,
   PianoPin_Serialize,
@@ -55,6 +57,8 @@ export type VoicingPin = VoicingPin_Serialize;
 export type PianoPin = PianoPin_Serialize;
 export type GuitarPin = GuitarPin_Serialize;
 export type ChordVoicings = ChordVoicings_Serialize;
+export type ChordDiagram = ChordDiagram_Serialize;
+export type Diagram = Diagram_Serialize;
 export type PianoView = PianoView_Serialize;
 export type GuitarView = GuitarView_Serialize;
 export type { BarreView, PinnedInfo, VoicingSettings };

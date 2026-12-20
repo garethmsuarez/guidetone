@@ -58,9 +58,15 @@ export const commands = {
 	songFromText: (song: Song_Deserialize, text: string, options?: InvokeOptions) => __TAURI_INVOKE<TextApplied_Serialize>("song_from_text", { song, text }, options),
 	/**
 	 * Ranked voicings for one chord of the open song, leading from the chord before it in
-	 * playing order, with the chord's pin (if any) listed and checked.
+	 * playing order, with the chord's pin (if any) listed and checked. Async, so the search
+	 * runs off the main thread.
 	 */
 	chordVoicings: (song: Song_Deserialize, chordId: ChordId, settings: VoicingSettings, options?: InvokeOptions) => __TAURI_INVOKE<ChordVoicings_Serialize>("chord_voicings", { song, chordId, settings }, options),
+	/**
+	 * The voicing the chart shows for every chord, in playing order: its pin, else the best
+	 * voicing leading from the chord before.
+	 */
+	songDiagrams: (song: Song_Deserialize, settings: VoicingSettings, options?: InvokeOptions) => __TAURI_INVOKE<ChordDiagram_Serialize[]>("song_diagrams", { song, settings }, options),
 };
 
 /** Events */
@@ -135,6 +141,32 @@ export type BarreView = {
 	/**  String indexes (lowest string = 0) the barre covers, inclusive. */
 	from: number,
 	to: number,
+};
+
+/**
+ *  One chord of the song with the voicing the chart shows for it: its pin, else the best
+ *  voicing leading from the one shown for the chord before.
+ */
+export type ChordDiagram = ChordDiagram_Serialize | ChordDiagram_Deserialize;
+
+/**
+ *  One chord of the song with the voicing the chart shows for it: its pin, else the best
+ *  voicing leading from the one shown for the chord before.
+ */
+export type ChordDiagram_Deserialize = {
+	chord_id: ChordId,
+	symbol: string,
+	diagram: Diagram_Deserialize,
+};
+
+/**
+ *  One chord of the song with the voicing the chart shows for it: its pin, else the best
+ *  voicing leading from the one shown for the chord before.
+ */
+export type ChordDiagram_Serialize = {
+	chord_id: ChordId,
+	symbol: string,
+	diagram: Diagram_Serialize,
 };
 
 export type ChordEvent = {
@@ -256,6 +288,27 @@ export type CommandError =
 { kind: "outside_library"; message: string } | 
 /**  Anything else (I/O, a broken file, the index). */
 { kind: "failed"; message: string };
+
+/**  What [`ChordDiagram`] shows. */
+export type Diagram = Diagram_Serialize | Diagram_Deserialize;
+
+/**  What [`ChordDiagram`] shows. */
+export type Diagram_Deserialize = { kind: "piano"; view: PianoView_Deserialize; pinned: boolean; 
+/**  What is wrong with the pin, if anything. */
+problems: string[] } | { kind: "guitar"; view: GuitarView_Deserialize; pinned: boolean; problems: string[] } | 
+/**  The chord reads, but nothing fits the range or tuning. */
+{ kind: "none" } | 
+/**  The symbol can't be read. */
+{ kind: "error"; message: string };
+
+/**  What [`ChordDiagram`] shows. */
+export type Diagram_Serialize = { kind: "piano"; view: PianoView_Serialize; pinned: boolean; 
+/**  What is wrong with the pin, if anything. */
+problems: string[] } | { kind: "guitar"; view: GuitarView_Serialize; pinned: boolean; problems: string[] } | 
+/**  The chord reads, but nothing fits the range or tuning. */
+{ kind: "none" } | 
+/**  The symbol can't be read. */
+{ kind: "error"; message: string };
 
 export type Ending = Ending_Serialize | Ending_Deserialize;
 

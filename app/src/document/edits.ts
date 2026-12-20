@@ -40,6 +40,23 @@ export function barList(song: Song | Draft<Song>, ref: Omit<BarRef, "index">): B
   return ref.ending === null ? section.bars : section.endings[ref.ending]?.bars;
 }
 
+/** Where each chord is: chord id → its bar. */
+export function chordBars(song: Song): Map<string, BarRef> {
+  const out = new Map<string, BarRef>();
+  for (const [key, section] of Object.entries(song.sections)) {
+    const lists: [number | null, Bar[]][] = [
+      [null, section.bars],
+      ...section.endings.map((e, i): [number, Bar[]] => [i, e.bars]),
+    ];
+    for (const [ending, bars] of lists) {
+      bars.forEach((bar, index) => {
+        for (const chord of bar.chords) out.set(chord.id, { section: key, ending, index });
+      });
+    }
+  }
+  return out;
+}
+
 export function barAt(song: Song, ref: BarRef): Bar | undefined {
   return barList(song, ref)?.[ref.index];
 }

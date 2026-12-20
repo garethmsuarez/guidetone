@@ -1,6 +1,10 @@
-//! Voicings for one chord of a song, in context: the chord before it in playing order
-//! (its pin, or else its best voicing) is what the suggestions lead from, and the
-//! chord's own pin is checked against it and always listed.
+//! Voicings for the chords of a song, in context. Walking the song in playing order, each
+//! chord shows its pin, or else its best voicing leading from what the chord before shows.
+//! [`song_diagrams`] gives that for every chord (the chart's diagrams); [`chord_voicings`]
+//! ranks all voicings of one chord from the same lead (the panel), so its first choice is
+//! the chart's. A chord's own pin is checked against it and always listed.
+
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
@@ -10,7 +14,7 @@ use guidetone_theory_core::{
 };
 
 use crate::id::ChordId;
-use crate::pin::{GuitarPin, PianoPin};
+use crate::pin::PianoPin;
 use crate::song::{ChordEvent, Song};
 
 /// Which instrument to voice for, and its settings.
@@ -129,6 +133,38 @@ pub enum ChordVoicings {
     Error { message: String },
 }
 
+/// One chord of the song with the voicing the chart shows for it: its pin, else the best
+/// voicing leading from the one shown for the chord before.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct ChordDiagram {
+    pub chord_id: ChordId,
+    pub symbol: String,
+    pub diagram: Diagram,
+}
+
+/// What [`ChordDiagram`] shows.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Diagram {
+    Piano {
+        view: PianoView,
+        pinned: bool,
+        /// What is wrong with the pin, if anything.
+        problems: Vec<String>,
+    },
+    Guitar {
+        view: GuitarView,
+        pinned: bool,
+        problems: Vec<String>,
+    },
+    /// The chord reads, but nothing fits the range or tuning.
+    None,
+    /// The symbol can't be read.
+    Error { message: String },
+}
+
 /// Ranked voicings for the chord `id` of `song`.
 pub fn chord_voicings(song: &Song, id: &ChordId, settings: &VoicingSettings) -> ChordVoicings {
     let Some(event) = song.chord_events().find(|c| &c.id == id) else {
@@ -136,24 +172,172 @@ pub fn chord_voicings(song: &Song, id: &ChordId, settings: &VoicingSettings) -> 
             message: format!("There is no chord {id} in this song."),
         };
     };
-    let chord = match event.symbol.parse::<ChordSymbol>() {
-        Ok(chord) => chord,
-        Err(e) => {
-            return ChordVoicings::Error {
-                message: format!("Can’t read “{}”: {e}", event.symbol),
-            };
+    let mut lead = None;
+    walk(song, settings, |e, notes| {
+        if &e.id != id {
+            return Walk::Next;
         }
-    };
-    let previous = previous_chord(song, id);
-    let lead = previous.and_then(|p| sounding_notes(song, p, settings));
-    let pin = song.voicing_overrides.get(id);
+        lead = notes.map(<[u8]>::to_vec);
+        Walk::Stop
+    });
+    let previous = previous_chord(song, id).map(|p| p.symbol.clone());
     let symbol = event.symbol.clone();
-    let previous = previous.map(|p| p.symbol.clone());
+    match listing(song, event, settings, lead.as_deref()) {
+        Err(message) => ChordVoicings::Error { message },
+        Ok(Listing::Piano(voicings, pinned)) => ChordVoicings::Piano {
+            symbol,
+            previous,
+            voicings,
+            pinned,
+        },
+        Ok(Listing::Guitar(voicings, pinned)) => ChordVoicings::Guitar {
+            symbol,
+            previous,
+            voicings,
+            pinned,
+        },
+    }
+}
 
-    match settings {
+/// The voicing the chart shows for every chord, in the order they are first played (then
+/// chords of sections the form doesn't play), each leading from the one before.
+pub fn song_diagrams(song: &Song, settings: &VoicingSettings) -> Vec<ChordDiagram> {
+    let mut out = Vec::new();
+    let mut lead: Option<Vec<u8>> = None;
+    let mut chosen: BTreeMap<&ChordId, Option<Vec<u8>>> = BTreeMap::new();
+    let played = song
+        .played_bars()
+        .into_iter()
+        .flat_map(|p| &p.bar.chords)
+        .map(|c| (c, true));
+    let unplayed = song.chord_events().map(|c| (c, false));
+    for (event, played) in played.chain(unplayed) {
+        if let Some(notes) = chosen.get(&event.id) {
+            if played {
+                lead.clone_from(notes);
+            }
+            continue;
+        }
+        let lead_here = if played { lead.as_deref() } else { None };
+        let diagram = match listing(song, event, settings, lead_here) {
+            Err(message) => Diagram::Error { message },
+            Ok(listing) => listing.shown(),
+        };
+        let notes = diagram_notes(&diagram);
+        chosen.insert(&event.id, notes.clone());
+        if played {
+            lead = notes;
+        }
+        out.push(ChordDiagram {
+            chord_id: event.id.clone(),
+            symbol: event.symbol.clone(),
+            diagram,
+        });
+    }
+    out
+}
+
+enum Walk {
+    Next,
+    Stop,
+}
+
+/// Visits the chords in playing order, each with the notes the chart shows for the chord
+/// before it (`None` at the start, or after a chord with nothing shown), voicing each new
+/// chord once, until `visit` says stop.
+fn walk(
+    song: &Song,
+    settings: &VoicingSettings,
+    mut visit: impl FnMut(&ChordEvent, Option<&[u8]>) -> Walk,
+) {
+    let mut chosen: BTreeMap<&ChordId, Option<Vec<u8>>> = BTreeMap::new();
+    let mut lead: Option<Vec<u8>> = None;
+    for played in song.played_bars() {
+        for event in &played.bar.chords {
+            if let Walk::Stop = visit(event, lead.as_deref()) {
+                return;
+            }
+            let notes = match chosen.get(&event.id) {
+                Some(notes) => notes.clone(),
+                None => {
+                    let notes = listing(song, event, settings, lead.as_deref())
+                        .ok()
+                        .and_then(|l| diagram_notes(&l.shown()));
+                    chosen.insert(&event.id, notes.clone());
+                    notes
+                }
+            };
+            lead = notes;
+        }
+    }
+}
+
+fn diagram_notes(diagram: &Diagram) -> Option<Vec<u8>> {
+    match diagram {
+        Diagram::Piano { view, .. } => Some(view.notes.clone()),
+        Diagram::Guitar { view, .. } => Some(view.notes.clone()),
+        Diagram::None | Diagram::Error { .. } => None,
+    }
+}
+
+/// A chord's ranked voicings, with its pin listed.
+enum Listing {
+    Piano(Vec<PianoView>, Option<PinnedInfo>),
+    Guitar(Vec<GuitarView>, Option<PinnedInfo>),
+}
+
+impl Listing {
+    /// What the chart shows: the pin, else the best.
+    fn shown(self) -> Diagram {
+        /// The view at the pin's index (else the first), whether it is the pin, and
+        /// what is wrong with the pin.
+        fn pick<T>(
+            mut views: Vec<T>,
+            pinned: Option<PinnedInfo>,
+        ) -> Option<(T, bool, Vec<String>)> {
+            let (index, is_pin, problems) = match pinned {
+                Some(p) => (p.index as usize, true, p.problems),
+                None => (0, false, Vec::new()),
+            };
+            (index < views.len()).then(|| (views.swap_remove(index), is_pin, problems))
+        }
+        match self {
+            Listing::Piano(views, pinned) => match pick(views, pinned) {
+                Some((view, pinned, problems)) => Diagram::Piano {
+                    view,
+                    pinned,
+                    problems,
+                },
+                None => Diagram::None,
+            },
+            Listing::Guitar(views, pinned) => match pick(views, pinned) {
+                Some((view, pinned, problems)) => Diagram::Guitar {
+                    view,
+                    pinned,
+                    problems,
+                },
+                None => Diagram::None,
+            },
+        }
+    }
+}
+
+/// The ranked voicings of `event`, leading from `lead`, with its pin listed and checked.
+fn listing(
+    song: &Song,
+    event: &ChordEvent,
+    settings: &VoicingSettings,
+    lead: Option<&[u8]>,
+) -> Result<Listing, String> {
+    let chord = event
+        .symbol
+        .parse::<ChordSymbol>()
+        .map_err(|e| format!("Can’t read “{}”: {e}", event.symbol))?;
+    let pin = song.voicing_overrides.get(&event.id);
+    Ok(match settings {
         VoicingSettings::Piano { low, high } => {
             let options = piano_options(*low, *high);
-            let mut voicings: Vec<PianoView> = piano_voicings(&chord, &options, lead.as_deref())
+            let mut voicings: Vec<PianoView> = piano_voicings(&chord, &options, lead)
                 .into_iter()
                 .map(|v| PianoView {
                     label: v.label,
@@ -175,12 +359,7 @@ pub fn chord_voicings(song: &Song, id: &ChordId, settings: &VoicingSettings) -> 
                     problems: check.problems,
                 }
             });
-            ChordVoicings::Piano {
-                symbol,
-                previous,
-                voicings,
-                pinned,
-            }
+            Listing::Piano(voicings, pinned)
         }
         VoicingSettings::Guitar {
             tuning,
@@ -188,11 +367,10 @@ pub fn chord_voicings(song: &Song, id: &ChordId, settings: &VoicingSettings) -> 
             max_span,
         } => {
             let options = guitar_options(tuning, *capo, *max_span);
-            let mut voicings: Vec<GuitarView> =
-                guitar_fingerings(&chord, &options, lead.as_deref())
-                    .into_iter()
-                    .map(|f| guitar_view(f, &options.tuning, options.capo))
-                    .collect();
+            let mut voicings: Vec<GuitarView> = guitar_fingerings(&chord, &options, lead)
+                .into_iter()
+                .map(|f| guitar_view(f, &options.tuning, options.capo))
+                .collect();
             let pinned = pin.and_then(|p| p.guitar.as_ref()).map(|pin| {
                 let (fingering, check) =
                     fingering_from_frets(&chord, &pin.frets, &pin.tuning, pin.capo);
@@ -208,14 +386,9 @@ pub fn chord_voicings(song: &Song, id: &ChordId, settings: &VoicingSettings) -> 
                     problems: check.problems,
                 }
             });
-            ChordVoicings::Guitar {
-                symbol,
-                previous,
-                voicings,
-                pinned,
-            }
+            Listing::Guitar(voicings, pinned)
         }
-    }
+    })
 }
 
 /// The chord played just before the first time `id` is played, if any.
@@ -227,48 +400,6 @@ fn previous_chord<'a>(song: &'a Song, id: &ChordId) -> Option<&'a ChordEvent> {
         .collect();
     let at = played.iter().position(|c| &c.id == id)?;
     played.get(at.checked_sub(1)?).copied()
-}
-
-/// What `event` sounds like on this instrument: its pin, else its best voicing.
-fn sounding_notes(song: &Song, event: &ChordEvent, settings: &VoicingSettings) -> Option<Vec<u8>> {
-    let pin = song.voicing_overrides.get(&event.id);
-    match settings {
-        VoicingSettings::Piano { low, high } => {
-            if let Some(pin) = pin.and_then(|p| p.piano.as_ref()) {
-                return Some(pin.notes.clone());
-            }
-            let chord = event.symbol.parse().ok()?;
-            let best = piano_voicings(&chord, &piano_options(*low, *high), None);
-            best.into_iter().next().map(|v| v.notes)
-        }
-        VoicingSettings::Guitar {
-            tuning,
-            capo,
-            max_span,
-        } => {
-            if let Some(pin) = pin.and_then(|p| p.guitar.as_ref()) {
-                return Some(guitar_pin_notes(pin));
-            }
-            let chord = event.symbol.parse().ok()?;
-            let options = GuitarOptions {
-                limit: 1,
-                ..guitar_options(tuning, *capo, *max_span)
-            };
-            let best = guitar_fingerings(&chord, &options, None);
-            best.into_iter().next().map(|f| f.notes)
-        }
-    }
-}
-
-fn guitar_pin_notes(pin: &GuitarPin) -> Vec<u8> {
-    let mut notes: Vec<u8> = pin
-        .frets
-        .iter()
-        .zip(&pin.tuning)
-        .filter_map(|(f, &open)| f.map(|f| open.saturating_add(pin.capo).saturating_add(f)))
-        .collect();
-    notes.sort_unstable();
-    notes
 }
 
 fn piano_options(low: u8, high: u8) -> PianoOptions {
@@ -335,7 +466,7 @@ fn guitar_view(f: guidetone_theory_core::GuitarFingering, tuning: &[u8], capo: u
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pin::VoicingPin;
+    use crate::pin::{GuitarPin, VoicingPin};
 
     fn song() -> Song {
         let text = "form: A A\n\n[A]\n| Dm7 | G7 | Cmaj7 | % |\n";
@@ -456,5 +587,65 @@ mod tests {
             panic!("H7 must not read");
         };
         assert!(message.starts_with("Can’t read “H7”"), "{message}");
+    }
+
+    fn shown_notes(d: &ChordDiagram) -> Vec<u8> {
+        match &d.diagram {
+            Diagram::Piano { view, .. } => view.notes.clone(),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn song_diagrams_follow_playing_order_and_agree_with_the_panel() {
+        let mut s = song();
+        pin_piano(&mut s, "c0000000", &[62, 65, 69, 72]);
+        let diagrams = song_diagrams(&s, &VoicingSettings::piano());
+        let symbols: Vec<&str> = diagrams.iter().map(|d| d.symbol.as_str()).collect();
+        assert_eq!(symbols, ["Dm7", "G7", "Cmaj7", "Cmaj7"]); // `%` is a chord of its own
+        assert!(matches!(
+            diagrams[0].diagram,
+            Diagram::Piano { pinned: true, .. }
+        ));
+        assert_eq!(shown_notes(&diagrams[0]), [62, 65, 69, 72]);
+        // Every unpinned diagram is the panel's first choice.
+        for d in &diagrams[1..] {
+            let (_, voicings, _) = piano(&s, d.chord_id.as_str());
+            assert_eq!(shown_notes(d), voicings[0].notes, "{}", d.symbol);
+            assert!(matches!(d.diagram, Diagram::Piano { pinned: false, .. }));
+        }
+    }
+
+    #[test]
+    fn song_diagrams_report_problems_and_errors() {
+        let mut s = song();
+        s.sections.get_mut("A").unwrap().bars[0].chords[0].symbol = "H7".into();
+        pin_piano(&mut s, "c0000001", &[53, 57, 59, 64]);
+        s.sections.get_mut("A").unwrap().bars[1].chords[0].symbol = "G7#9".into();
+        let diagrams = song_diagrams(&s, &VoicingSettings::piano());
+        assert!(
+            matches!(&diagrams[0].diagram, Diagram::Error { message } if message.contains("H7"))
+        );
+        let Diagram::Piano {
+            pinned, problems, ..
+        } = &diagrams[1].diagram
+        else {
+            panic!("{:?}", diagrams[1]);
+        };
+        assert!(pinned);
+        assert_eq!(problems, &["has A, which G7#9 doesn’t allow"]);
+    }
+
+    #[test]
+    fn unplayed_sections_come_last() {
+        let mut s = song();
+        s.form = vec![];
+        let diagrams = song_diagrams(&s, &VoicingSettings::guitar());
+        assert_eq!(diagrams.len(), 4);
+        assert!(
+            diagrams
+                .iter()
+                .all(|d| matches!(d.diagram, Diagram::Guitar { .. }))
+        );
     }
 }

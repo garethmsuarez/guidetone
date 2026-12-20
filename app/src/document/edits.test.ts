@@ -5,6 +5,7 @@ import {
   addEnding,
   addSection,
   appendBar,
+  chordBars,
   chordIds,
   deleteBar,
   insertBar,
@@ -175,5 +176,11 @@ describe("song edits", () => {
       unpinVoicing(d, "nothing0", "guitar");
     });
     expect(s.voicing_overrides.aaaaaaa1).toBeUndefined();
+  });
+
+  it("finds each chord's bar", () => {
+    const bars = chordBars(song());
+    expect(bars.get("aaaaaaa1")).toEqual({ section: "A", ending: null, index: 0 });
+    expect(bars.size).toBe(chordIds(song()).size);
   });
 });

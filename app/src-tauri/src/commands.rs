@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use guidetone_chart_model::{
-    BarCell, BarChord, ChordId, ChordVoicings, Issue, Setlist, Song, TimeSignature,
+    BarCell, BarChord, ChordDiagram, ChordId, ChordVoicings, Issue, Setlist, Song, TimeSignature,
     VoicingSettings, format_bar_cell, parse_bar_cell,
 };
 use guidetone_library::{Facets, SetlistFile, SongFilters, SongSummary};
@@ -263,8 +263,20 @@ pub fn song_from_text(song: Song, text: String) -> TextApplied {
 }
 
 /// Ranked voicings for one chord of the open song, leading from the chord before it in
-/// playing order, with the chord's pin (if any) listed and checked.
+/// playing order, with the chord's pin (if any) listed and checked. Async, so the search
+/// runs off the main thread.
 #[tauri::command]
-pub fn chord_voicings(song: Song, chord_id: ChordId, settings: VoicingSettings) -> ChordVoicings {
+pub async fn chord_voicings(
+    song: Song,
+    chord_id: ChordId,
+    settings: VoicingSettings,
+) -> ChordVoicings {
     guidetone_chart_model::chord_voicings(&song, &chord_id, &settings)
+}
+
+/// The voicing the chart shows for every chord, in playing order: its pin, else the best
+/// voicing leading from the chord before.
+#[tauri::command]
+pub async fn song_diagrams(song: Song, settings: VoicingSettings) -> Vec<ChordDiagram> {
+    guidetone_chart_model::song_diagrams(&song, &settings)
 }

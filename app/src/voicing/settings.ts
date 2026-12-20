@@ -13,6 +13,9 @@ interface State {
   /** Lowest and highest piano notes (MIDI). */
   pianoRange: [number, number];
   capo: number;
+  /** Diagrams for every chord under the chart. */
+  showDiagrams: boolean;
+  setShowDiagrams: (show: boolean) => void;
   setInstrument: (instrument: Instrument) => void;
   setCapo: (capo: number) => void;
 }
@@ -23,6 +26,10 @@ export const useVoicingSettings = create<State>()(
       instrument: "piano",
       pianoRange: [40, 84],
       capo: 0,
+      showDiagrams: false,
+      setShowDiagrams: (showDiagrams) => {
+        set({ showDiagrams });
+      },
       setInstrument: (instrument) => {
         set({ instrument });
       },

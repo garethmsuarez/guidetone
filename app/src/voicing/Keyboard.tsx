@@ -1,19 +1,22 @@
-import { LABEL_ROW, keyboardLayout } from "./keyboard";
+import { LABEL_ROW, WHITE_HEIGHT, keyboardLayout } from "./keyboard";
 
 interface Props {
   notes: readonly number[];
   names: readonly string[];
   degrees: readonly string[];
   label: string;
+  /** Keys only, no labels underneath (too small to read in a card). */
+  compact?: boolean;
 }
 
 /** A piano keyboard with the voicing's keys marked, named and labelled by degree. */
-export function Keyboard({ notes, names, degrees, label }: Props) {
+export function Keyboard({ notes, names, degrees, label, compact = false }: Props) {
   const layout = keyboardLayout(notes, names, degrees);
+  const height = compact ? WHITE_HEIGHT : layout.height;
   return (
     <svg
       className="keyboard"
-      viewBox={`-1 -1 ${String(layout.width + 2)} ${String(layout.height + 2)}`}
+      viewBox={`-1 -1 ${String(layout.width + 2)} ${String(height + 2)}`}
       role="img"
       aria-label={label}
     >
@@ -28,7 +31,7 @@ export function Keyboard({ notes, names, degrees, label }: Props) {
             className={key.active ? "active" : undefined}
             data-midi={key.midi}
           />
-          {key.active && (
+          {key.active && !compact && (
             <>
               <text
                 x={key.x + key.width / 2}
