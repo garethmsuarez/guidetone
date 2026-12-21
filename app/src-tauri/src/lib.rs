@@ -47,6 +47,9 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::analyze_song,
             commands::suggest_substitutions,
             commands::suggest_next_chords,
+            commands::read_import_file,
+            commands::preview_import,
+            commands::import_songs,
         ])
         .events(collect_events![LibraryChanged])
 }

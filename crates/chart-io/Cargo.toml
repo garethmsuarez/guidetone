@@ -11,10 +11,16 @@ publish.workspace = true
 [dependencies]
 guidetone-chart-model.workspace = true
 guidetone-theory-core.workspace = true
+serde.workspace = true
+specta = { workspace = true, optional = true, features = ["derive"] }
 thiserror.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
+
+[features]
+# TypeScript type definitions (specta::Type) for the app's IPC bindings.
+specta = ["dep:specta", "guidetone-chart-model/specta"]
 
 [lints]
 workspace = true

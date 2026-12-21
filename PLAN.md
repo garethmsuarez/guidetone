@@ -17,10 +17,11 @@ folder, and paste the prompts below one phase at a time. Review and commit after
 | 5 Editor + rendering | ✅ Done (store, shell, chart rendering, editing, text mode) | `81392f6`, `8cf1012`, `567e422`, `7a72af1` |
 | 6 Voicings + fingerings | ✅ Done | `598fe81`, `87ad83f`, `fd7dffb`, `406a71d` |
 | 7 Analysis + suggestions | ✅ Done (4 steps) | `70ddf59`, `8c1ca42`, `e180413`, `865b7ec`, `cc8fbbf` |
-| 8 Import + export | 🟨 In progress (step 1 of 6 done) | (this step) |
+| 8 Import + export | 🟨 In progress (steps 1–2 of 6 done) | `86bdfc8`, (this step) |
 | 9 | ⬜ Not started | n/a |
 
-**Next up:** phase 8 step 2, importing in the app. Each phase below has a
+**Next up:** check a real iReal Pro playlist import (Phase 8 "done when"), then phase 8
+step 3, iReal Pro export. Each phase below has a
 **Status** note listing what's done, what differs from the prompt, and what's missing.
 
 ### Decisions made along the way
@@ -731,14 +732,14 @@ Step 4, the overlay and next chord:
 
 **Done when:** a real iReal Pro playlist imports into the library with a per-song report.
 
-**Status: 🟨 In progress (step 1 done).**
+**Status: 🟨 In progress (steps 1–2 done; real-playlist check pending).**
 
 Steps:
 1. iReal Pro import in `chart-io`: links, HTML playlists, obfuscation, sections,
    repeats, endings, time signatures, a per-song report. ✅
-2. Importing in the app: Tauri commands and File menu items for a file, a pasted link,
+2. Importing in the app: Tauri commands and an Import panel for a file, a pasted link,
    and a whole playlist into the library, with the per-song report. Check it with a real
-   iReal Pro export.
+   iReal Pro export. ✅ (real-playlist check pending)
 3. iReal Pro export: a song as an `irealb://` link, round-tripping with step 1.
 4. ChordPro import and export.
 5. MusicXML export and import (needs an XML crate: ask first).
@@ -791,6 +792,41 @@ Step 1, iReal Pro import (`crates/chart-io/src/ireal/`):
   notes and no validation issues.
 - **Caveat:** the fixtures were encoded from the documented format, not exported from
   iReal Pro. Step 2's "done when" needs a real playlist.
+
+Step 2, importing in the app:
+- **Library** (`crates/library`):
+  - `Library::add_song(song, folder)` saves a song as a new file named after its
+    title, in the library folder or a subfolder (`Jazz Standards` → `jazz-standards/`),
+    and indexes it. `new_song` uses it too. Scanning is recursive, so subfolders are
+    part of the library.
+  - `read_import(text)` picks the importer that recognises the text (only iReal Pro
+    so far) and gives it `RandomIds`: UUID v4 songs and random chord ids, never
+    repeated within one import.
+- **Commands:**
+  - `read_import_file` opens a file dialog (.html, .htm, .txt, up to 64 MB) and
+    returns the file's name and text.
+  - `preview_import(text)` returns the songs with their reports, the failed songs and
+    the playlist name, without saving anything.
+  - `import_songs(songs, folder)` saves them, one result per song, and a failure
+    doesn't stop the rest.
+  - chart-io's report types get serde and an optional `specta` feature. `BarPlace`
+    indices are `u32`, since specta won't export `usize`.
+- **UI** (`library/ImportDialog.tsx`): "Import…" next to "New song" in the library
+  sidebar opens a panel.
+  - **Source:** choose a file, or paste a link.
+  - **Preview:** the playlist name, a count, and "Save into folder" (defaulting to the
+    playlist name; empty means the library folder). Each song has a checkbox, title,
+    composer · key · style and its notes. Bar notes read like "Bar 3 of A, ending 2:
+    …". Songs whose title is already in the library start unticked, marked "already
+    in your library", so importing a playlist again doesn't duplicate it. Songs that
+    couldn't be read are listed with the reason.
+  - **Import N songs** saves them and shows "Imported N songs into “…”", plus any that
+    weren't saved. The library list refreshes.
+- **Differs from the prompt:** there's no native File menu yet. The app has no menus
+  at all, and replacing Tauri's default menu means rebuilding its Edit menu too, so
+  import is a sidebar button for now. A real menu bar fits Phase 9.
+- **Not done yet:** the done-when check with a real iReal Pro playlist, and a look at
+  the panel in the running app.
 
 ---
 

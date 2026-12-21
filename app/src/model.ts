@@ -52,6 +52,13 @@ import type {
   SongSummary_Serialize,
   Song_Serialize,
   TextApplied_Serialize,
+  BarPlace_Serialize,
+  FailedSong,
+  ImportSource,
+  ImportedFile_Serialize,
+  ImportedSong_Serialize,
+  Import_Serialize,
+  Note_Serialize,
 } from "./generated/bindings";
 
 // The song document.
@@ -97,6 +104,15 @@ export type SongFilters = SongFilters_Deserialize;
 export type Setlist = Setlist_Serialize;
 export type SetlistFile = SetlistFile_Serialize;
 export type { CommandError, Facets, LibraryChanged, LibraryInfo, SetlistEntry };
+
+// Importing from other apps: what was read (with a report per song), then what was saved.
+export type Import = Import_Serialize;
+export type ImportedSong = ImportedSong_Serialize;
+export type ImportNote = Note_Serialize;
+export type BarPlace = BarPlace_Serialize;
+
+export type ImportedFile = ImportedFile_Serialize;
+export type { FailedSong, ImportSource };
 
 /** A sentence for the user describing a failed command. */
 export function errorMessage(error: CommandError): string {

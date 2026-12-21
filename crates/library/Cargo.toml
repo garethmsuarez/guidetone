@@ -10,6 +10,7 @@ publish.workspace = true
 
 [dependencies]
 guidetone-chart-model.workspace = true
+guidetone-chart-io.workspace = true
 # File watching: `notify` with its small debouncer (re-exports notify).
 notify-debouncer-mini = "0.8"
 rusqlite = { version = "0.44", features = ["bundled"] }
@@ -23,7 +24,7 @@ uuid = { version = "1", features = ["v4"] }
 
 [features]
 # TypeScript type definitions (specta::Type) for the app's IPC bindings.
-specta = ["dep:specta", "guidetone-chart-model/specta"]
+specta = ["dep:specta", "guidetone-chart-model/specta", "guidetone-chart-io/specta"]
 
 [dev-dependencies]
 tempfile = "3"

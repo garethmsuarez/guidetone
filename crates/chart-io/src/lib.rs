@@ -11,6 +11,7 @@
 pub mod ireal;
 
 use guidetone_chart_model::{ChordId, Song};
+use serde::Serialize;
 use thiserror::Error;
 
 pub use ireal::IReal;
@@ -37,7 +38,8 @@ pub trait Importer {
 }
 
 /// What an import found.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Import {
     /// The playlist or book name, if the input had one.
     pub collection: Option<String>,
@@ -48,7 +50,8 @@ pub struct Import {
 }
 
 /// A song read, and what didn't come across.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct ImportedSong {
     pub song: Song,
     /// Chords that don't parse, and anything left out. Empty when it all came across.
@@ -56,7 +59,8 @@ pub struct ImportedSong {
 }
 
 /// One thing to tell the user about an imported song.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Note {
     /// The bar it is about, once the song has its sections; `None` for the whole song.
     pub bar: Option<BarPlace>,
@@ -64,16 +68,18 @@ pub struct Note {
 }
 
 /// A bar of the imported song, as the app's `BarRef` names it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct BarPlace {
     pub section: String,
     /// Index into the section's endings, or `None` for its own bars.
-    pub ending: Option<usize>,
-    pub index: usize,
+    pub ending: Option<u32>,
+    pub index: u32,
 }
 
 /// A song that couldn't be read.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct FailedSong {
     /// Its title, if that much could be read.
     pub title: String,
@@ -84,6 +90,8 @@ pub struct FailedSong {
 pub enum ImportError {
     #[error("this isn't {format} data")]
     NotThisFormat { format: &'static str },
+    #[error("this isn't a format Guidetone can import (it reads iReal Pro links and playlists)")]
+    Unrecognized,
 }
 
 /// Adds a note for every chord that doesn't parse, at its bar.
@@ -95,7 +103,7 @@ pub(crate) fn chord_notes(song: &Song) -> Vec<Note> {
                 .endings
                 .iter()
                 .enumerate()
-                .map(|(i, e)| (Some(i), &e.bars)),
+                .map(|(i, e)| (Some(index_u32(i)), &e.bars)),
         );
         for (ending, bars) in lists {
             for (index, bar) in bars.iter().enumerate() {
@@ -105,7 +113,7 @@ pub(crate) fn chord_notes(song: &Song) -> Vec<Note> {
                             bar: Some(BarPlace {
                                 section: key.clone(),
                                 ending,
-                                index,
+                                index: index_u32(index),
                             }),
                             message: format!("Can’t read “{}”: {e}", chord.symbol),
                         });
@@ -115,6 +123,11 @@ pub(crate) fn chord_notes(song: &Song) -> Vec<Note> {
         }
     }
     notes
+}
+
+/// An index as it crosses to TypeScript (no `usize` there). Songs are nowhere near 2³².
+fn index_u32(i: usize) -> u32 {
+    u32::try_from(i).unwrap_or(u32::MAX)
 }
 
 #[cfg(test)]

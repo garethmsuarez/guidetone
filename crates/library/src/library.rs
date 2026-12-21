@@ -159,12 +159,31 @@ impl Library {
                 ..Section::default()
             },
         );
-        let path = self.reserve_file(&song.meta.title, SONG_EXTENSION)?;
-        if let Err(e) = self.save(&path, &song) {
+        let path = self.add_song(&song, None)?;
+        Ok((path, song))
+    }
+
+    /// Saves `song` as a new file named after its title, in the library folder or in
+    /// its subfolder `folder` (named like a file: `Jazz Standards` → `jazz-standards/`,
+    /// created if need be), and indexes it. Used for new and imported songs.
+    pub fn add_song(&mut self, song: &Song, folder: Option<&str>) -> Result<PathBuf, LibraryError> {
+        let dir = match folder.map(str::trim).filter(|f| !f.is_empty()) {
+            Some(folder) => {
+                let dir = self.root.join(file_stem_for(folder));
+                fs::create_dir_all(&dir).map_err(|source| LibraryError::Io {
+                    path: dir.clone(),
+                    source,
+                })?;
+                dir
+            }
+            None => self.root.clone(),
+        };
+        let path = reserve_file(&dir, &song.meta.title, SONG_EXTENSION)?;
+        if let Err(e) = self.save(&path, song) {
             discard_reserved(&path);
             return Err(e);
         }
-        Ok((path, song))
+        Ok(path)
     }
 
     /// Moves the song file to the system trash and drops it from the index.
@@ -241,7 +260,7 @@ impl Library {
                 } else {
                     setlist.name.trim()
                 };
-                let path = self.reserve_file(name, SETLIST_EXTENSION)?;
+                let path = reserve_file(&self.root, name, SETLIST_EXTENSION)?;
                 if let Err(e) = save_setlist(&path, &setlist) {
                     discard_reserved(&path);
                     return Err(e.into());
@@ -252,26 +271,26 @@ impl Library {
         save_setlist(&path, &setlist)?;
         Ok((path, setlist))
     }
+}
 
-    /// Creates an empty file with a name derived from `title` that isn't taken yet, so
-    /// two concurrent creates can't pick the same name.
-    fn reserve_file(&self, title: &str, extension: &str) -> Result<PathBuf, LibraryError> {
-        let stem = file_stem_for(title);
-        for n in 1.. {
-            let name = if n == 1 {
-                format!("{stem}.{extension}")
-            } else {
-                format!("{stem}-{n}.{extension}")
-            };
-            let path = self.root.join(name);
-            match OpenOptions::new().write(true).create_new(true).open(&path) {
-                Ok(_) => return Ok(path),
-                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
-                Err(source) => return Err(LibraryError::Io { path, source }),
-            }
+/// Creates an empty file `dir/<stem>.<extension>` with a stem from `title` that isn't
+/// taken yet (`<stem>-2`, …), so two concurrent creates can't pick the same name.
+fn reserve_file(dir: &Path, title: &str, extension: &str) -> Result<PathBuf, LibraryError> {
+    let stem = file_stem_for(title);
+    for n in 1.. {
+        let name = if n == 1 {
+            format!("{stem}.{extension}")
+        } else {
+            format!("{stem}-{n}.{extension}")
+        };
+        let path = dir.join(name);
+        match OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(_) => return Ok(path),
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(source) => return Err(LibraryError::Io { path, source }),
         }
-        unreachable!("the loop only ends by returning")
     }
+    unreachable!("the loop only ends by returning")
 }
 
 /// The system trash. `trash` is marked unmaintained upstream; this is the only call site,
@@ -304,7 +323,7 @@ fn file_stem_for(title: &str) -> String {
     }
 }
 
-/// Removes an empty file left by [`Library::reserve_file`] when the write after it
+/// Removes an empty file left by [`reserve_file`] when the write after it
 /// failed. Errors are ignored: the next save or a refresh reports the file anyway.
 fn discard_reserved(path: &Path) {
     if fs::metadata(path).is_ok_and(|m| m.len() == 0) {

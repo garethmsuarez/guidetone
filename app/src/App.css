@@ -63,12 +63,14 @@ button {
 }
 
 .new-song,
+.library-actions,
 .filters {
   display: flex;
   gap: 0.25rem;
 }
 
 .new-song input,
+.library-actions button,
 .filters select {
   flex: 1;
   min-width: 0;
@@ -919,4 +921,102 @@ button.link {
 .chart .numeral.tonic,
 .chart .numeral.tonicized {
   fill: #3c7a3c;
+}
+
+/* Import: a panel over the app, above everything else */
+.import-dialog {
+  position: fixed;
+  inset: 2rem 50% auto;
+  transform: translateX(-50%);
+  width: min(40rem, calc(100vw - 4rem));
+  max-height: calc(100vh - 4rem);
+  overflow-y: auto;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 8px 32px rgb(0 0 0 / 20%);
+}
+
+.import-dialog h2,
+.import-dialog h3,
+.import-dialog p {
+  margin: 0;
+}
+
+.import-link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.import-link textarea {
+  font: inherit;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+  resize: vertical;
+}
+
+.import-folder {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.import-folder input {
+  flex: 1;
+}
+
+.import-select,
+.import-actions,
+.import-close {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.import-close {
+  justify-content: flex-end;
+}
+
+.import-songs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.import-songs > li {
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.import-songs .title {
+  font-weight: 600;
+  margin-left: 0.25rem;
+}
+
+.import-songs .known,
+.import-songs .detail,
+.import-songs summary {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.import-songs .detail {
+  display: block;
+  margin-left: 1.6rem;
+}
+
+.import-songs details {
+  margin-left: 1.6rem;
+  font-size: 0.85rem;
+}
+
+.import-songs summary {
+  color: var(--warning);
+  cursor: pointer;
 }
