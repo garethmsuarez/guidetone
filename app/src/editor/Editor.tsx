@@ -1,5 +1,6 @@
 import { useState } from "react";
-import type { BarRef } from "../barRef";
+import { barKey, type BarRef } from "../barRef";
+import { SuggestionsPanel } from "../suggest/SuggestionsPanel";
 import { VoicingPanel } from "../voicing/VoicingPanel";
 import { useDocument, isDirty } from "../document/store";
 import { ChartView } from "../chart/ChartView";
@@ -104,6 +105,9 @@ export function Editor({ status, onSave, onDelete }: Props) {
           <ChartView song={song} onSelectBar={setSelectedBar} />
           <div className="editor-side">
             {selectedBar && <VoicingPanel song={song} bar={selectedBar} />}
+            {selectedBar && (
+              <SuggestionsPanel key={barKey(selectedBar)} song={song} bar={selectedBar} />
+            )}
             <StructurePanel song={song} />
           </div>
         </div>

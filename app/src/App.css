@@ -585,14 +585,16 @@ button.link {
   min-width: 0;
 }
 
-.voicing-panel {
+.voicing-panel,
+.suggestions-panel {
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 0.5rem 0.75rem 0.75rem;
   font-size: 0.9rem;
 }
 
-.voicing-panel h3 {
+.voicing-panel h3,
+.suggestions-panel h3 {
   margin: 0 0 0.5rem;
   font-size: 1rem;
 }
@@ -818,4 +820,75 @@ button.link {
   .song-list button[aria-current="true"] {
     color: #111;
   }
+}
+
+/* Suggestions */
+.suggestion-group h4 {
+  margin: 0.6rem 0 0.2rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.suggestion-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.suggestion-group li {
+  margin: 0.15rem 0;
+}
+
+.suggestion-title {
+  width: 100%;
+  text-align: left;
+}
+
+.suggestion-title[aria-expanded="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.suggestion-preview {
+  margin: 0.3rem 0 0.5rem 0.5rem;
+}
+
+.suggestion-preview table {
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.suggestion-preview th {
+  font-weight: normal;
+  color: var(--muted);
+  text-align: left;
+  padding-right: 0.5rem;
+}
+
+.suggestion-preview td {
+  padding: 0.1rem 0.3rem;
+  font-family: ui-monospace, monospace;
+}
+
+.suggestion-preview .before {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.suggestion-preview .after {
+  font-weight: 600;
+}
+
+.suggestion-actions {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.3rem;
+}
+
+.suggestions-panel details.advanced summary {
+  margin-top: 0.6rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--muted);
 }

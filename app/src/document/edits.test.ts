@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Song } from "../model";
 import {
   addEnding,
+  applySuggestion,
   addSection,
   appendBar,
   chordBars,
@@ -182,5 +183,96 @@ describe("song edits", () => {
     const bars = chordBars(song());
     expect(bars.get("aaaaaaa1")).toEqual({ section: "A", ending: null, index: 0 });
     expect(bars.size).toBe(chordIds(song()).size);
+  });
+});
+
+describe("applySuggestion", () => {
+  const edit = (chord_id: string, before: string, chords: [string, number][]) => ({
+    chord_id,
+    before,
+    chords: chords.map(([symbol, beats]) => ({ symbol, beats })),
+  });
+
+  it("swaps a chord in place, keeping its id and pin", () => {
+    let ok = false;
+    const after = produce(song(), (d) => {
+      ok = applySuggestion(d, { edits: [edit("aaaaaaa1", "F7", [["B7", 2]])] });
+    });
+    expect(ok).toBe(true);
+    expect(after.sections.A?.bars[0]?.chords).toEqual([
+      { id: "aaaaaaa0", symbol: "Cm7", beats: 2 },
+      { id: "aaaaaaa1", symbol: "B7", beats: 2 },
+    ]);
+    // The pin follows its chord; the voicing panel warns that it no longer fits.
+    expect(after.voicing_overrides.aaaaaaa1).toEqual(pin([53, 57, 63]));
+  });
+
+  it("splits a chord: the unchanged symbol keeps the id, the new chord gets a fresh one", () => {
+    const after = produce(song(), (d) => {
+      applySuggestion(d, {
+        edits: [
+          edit("aaaaaaa2", "Bbmaj7", [
+            ["Bbmaj7", 2],
+            ["Bdim7", 2],
+          ]),
+        ],
+      });
+    });
+    const chords = after.sections.A?.bars[1]?.chords ?? [];
+    expect(chords.map((c) => [c.symbol, c.beats])).toEqual([
+      ["Bbmaj7", 2],
+      ["Bdim7", 2],
+    ]);
+    expect(chords[0]?.id).toBe("aaaaaaa2");
+    expect(chords[1]?.id).toMatch(/^[a-z0-9]{8}$/);
+    expect(chordIds(song()).has(chords[1]?.id ?? "")).toBe(false);
+  });
+
+  it("inserts before a kept chord (related ii)", () => {
+    const after = produce(song(), (d) => {
+      applySuggestion(d, {
+        edits: [
+          edit("aaaaaaa3", "G7", [
+            ["Dm7", 2],
+            ["G7", 2],
+          ]),
+        ],
+      });
+    });
+    const chords = after.sections.A?.endings[0]?.bars[0]?.chords ?? [];
+    expect(chords.map((c) => c.symbol)).toEqual(["Dm7", "G7"]);
+    expect(chords[1]?.id).toBe("aaaaaaa3");
+  });
+
+  it("handles two edits in one bar", () => {
+    const after = produce(song(), (d) => {
+      applySuggestion(d, {
+        edits: [
+          edit("aaaaaaa0", "Cm7", [["F#m7", 2]]),
+          edit("aaaaaaa1", "F7", [
+            ["B7", 1],
+            ["Bb7", 1],
+          ]),
+        ],
+      });
+    });
+    expect(after.sections.A?.bars[0]?.chords.map((c) => c.symbol)).toEqual(["F#m7", "B7", "Bb7"]);
+  });
+
+  it("changes nothing when the song moved on", () => {
+    let ok = true;
+    const before = song();
+    const after = produce(before, (d) => {
+      ok = applySuggestion(d, {
+        edits: [edit("aaaaaaa0", "Cm7", [["F#m7", 2]]), edit("gone0000", "G7", [["Db7", 4]])],
+      });
+    });
+    expect(ok).toBe(false);
+    expect(after).toBe(before);
+    const respelled = produce(before, (d) => {
+      ok = applySuggestion(d, { edits: [edit("aaaaaaa0", "Cm9", [["F#m7", 2]])] });
+    });
+    expect(ok).toBe(false);
+    expect(respelled).toBe(before);
   });
 });

@@ -3,7 +3,7 @@
 // Pure apart from `newChordId`'s randomness, so they are easy to test.
 import type { Draft } from "immer";
 import type { BarRef } from "../barRef";
-import type { Bar, BarChord, GuitarPin, PianoPin, Section, Song } from "../model";
+import type { Bar, BarChord, GuitarPin, PianoPin, Section, Song, SuggestionView } from "../model";
 
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 
@@ -236,4 +236,43 @@ export function unpinVoicing(draft: Draft<Song>, chordId: string, instrument: "p
     // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
     delete draft.voicing_overrides[chordId];
   }
+}
+
+/**
+ * Applies a reharmonization suggestion: each edit replaces one chord (by id) with chords
+ * filling its beats, in place in its bar. The replacement with the same symbol keeps the
+ * chord's id (and its pinned voicing), else the first one does, so a pin follows its
+ * chord and warns if it no longer fits; the others get new ids. Returns false, changing
+ * nothing, when a chord the suggestion names is gone (the song changed since).
+ */
+export function applySuggestion(draft: Draft<Song>, suggestion: Pick<SuggestionView, "edits">) {
+  const places = suggestion.edits.map((edit) => {
+    for (const section of Object.values(draft.sections)) {
+      for (const bar of [...section.bars, ...section.endings.flatMap((e) => e.bars)]) {
+        const index = bar.chords.findIndex((c) => c.id === edit.chord_id);
+        if (index >= 0) return { bar, index, edit };
+      }
+    }
+    return undefined;
+  });
+  if (places.some((p) => p === undefined || p.bar.chords[p.index]?.symbol !== p.edit.before)) {
+    return false;
+  }
+  const taken = chordIds(draft);
+  // Last chord first, so splicing doesn't move the chords still to replace in a bar.
+  const ordered = places.filter((p) => p !== undefined).sort((a, b) => b.index - a.index);
+  for (const place of ordered) {
+    const { bar, index, edit } = place;
+    const original = bar.chords[index];
+    if (!original) continue;
+    const same = edit.chords.findIndex((c) => c.symbol === original.symbol);
+    const keep = same >= 0 ? same : 0;
+    const replacement = edit.chords.map((c, i) =>
+      i === keep
+        ? { ...original, symbol: c.symbol, beats: c.beats }
+        : { id: newChordId(taken), symbol: c.symbol, beats: c.beats },
+    );
+    bar.chords.splice(index, 1, ...replacement);
+  }
+  return true;
 }
