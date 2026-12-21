@@ -5,20 +5,21 @@ folder, and paste the prompts below one phase at a time. Review and commit after
 
 ---
 
-## Current status (2026-12-20, session 2)
+## Current status (2026-12-20, session 3)
 
 | Phase | Status | Commits |
 |---|---|---|
 | 0 Prerequisites | ✅ Done | n/a |
-| 1 Scaffold | ✅ Done; CI not yet run (no git remote) | `8ca0a81` |
+| 1 Scaffold | ✅ Done; CI runs on every push to GitHub (green) | `8ca0a81` |
 | 2 Chord parsing | ✅ Done; gap: no `cargo doc` examples | `13326ce` |
 | 3 Chart model + text format | ✅ Done | `3777a27`, `0fa55c3`, `fdb3679` |
 | 4 Library + commands | ✅ Done (folder picker checked by hand) | `3a8bbc1`, `6e6e374` |
 | 5 Editor + rendering | ✅ Done (store, shell, chart rendering, editing, text mode) | `81392f6`, `8cf1012`, `567e422`, `7a72af1` |
 | 6 Voicings + fingerings | ✅ Done | `598fe81`, `87ad83f`, `fd7dffb`, `406a71d` |
-| 7–9 | ⬜ Not started | n/a |
+| 7 Analysis + suggestions | 🟨 In progress (step 1 of 4: analysis) | (this step) |
+| 8–9 | ⬜ Not started | n/a |
 
-**Next up:** phase 7, analysis and suggestions. Each phase below has a
+**Next up:** phase 7 step 2, the suggestion rule registry. Each phase below has a
 **Status** note listing what's done, what differs from the prompt, and what's missing.
 
 ### Decisions made along the way
@@ -558,7 +559,61 @@ Step 4, diagrams under the chart:
 
 **Done when:** selecting a ii–V–I offers sensible subs and accepting one is undoable.
 
-**Status: ⬜ Not started.**
+**Status: 🟨 In progress (step 1 done).**
+
+Steps:
+1. Analysis: key estimate, roman numerals and functions, ii–V(–I) units, secondary
+   dominants, tritone subs. ✅
+2. Suggestion rule registry with the substitution rules and their tests.
+3. Suggestions panel UI: preview, accept/reject, accepting is one undo step.
+4. Roman-numeral overlay on the chart; "suggest next chord".
+
+Step 1, analysis (`crates/theory-core/src/analysis/`, `chart-model/src/analysis.rs`):
+- **Keys:** `Key::parse` reads `G minor`, `Bb`, `Gm`, `F# min`, `E♭ Major`.
+  - `estimate_key` scores all 24 keys. The score adds up:
+    - fit of the chord tones (root, 3rd, 5th and 7th);
+    - beats on the tonic chord;
+    - V–I and subV–I cadences;
+    - starting or ending on the tonic.
+  - The chart's key gets +0.25, so a section leaves it only when another key is clearly
+    better.
+  - A bare m7 counts half as a minor tonic, since it is usually a ii.
+  - In a blues (starts on I7, has IV7) the I7 is the tonic and both chords count as in the
+    key.
+- **Numerals** follow lead-sheet conventions:
+  - Degrees are measured against the tonic's major scale, in minor keys too (`bIII`,
+    `bVI`, `bVII`).
+  - Chromatic roots get the usual names whatever their spelling (`E7` in Eb is `bII7`).
+    The tritone is `#IV`, or `bV` when spelled on the 5th's letter.
+  - Minor keys take the jazz reading: i, iiø7, bIIImaj7, iv7, V7, bVImaj7, bVII7.
+- **Functions:** tonic, predominant, dominant, secondary dominant (`V7/ii`), tritone sub
+  (`subV7/I`), backdoor dominant, related ii (`ii7/IV`), tonicized, passing diminished,
+  borrowed, unknown.
+  - A dominant 7th is named by where it goes. If it goes nowhere in particular, it is
+    named by the chord a 5th below when the key has one (`D7#11 Dm7` → `V7/V`), else by
+    its degree (the blues `IV7` is predominant).
+  - Diatonic chords keep their own numeral even inside a ii–V. Only a non-diatonic ii
+    gets `ii7/X`.
+- **Units:** standard, tritone-sub and backdoor (iv–bVII7–I).
+  - The V can be several dominants on one root (`Bb13sus4 Bb7#9`).
+  - A ii–V that doesn't resolve counts only when its target is a chord of the key.
+  - A V–I with no ii is a unit too, for "related ii insertion" in step 2.
+- **`song_analysis`** gives each section a key (with confidence) and labels each chord.
+  - The song is analysed in playing order, looping back to the top, so units across
+    section ends and the turnaround are found.
+  - A chord is labelled where it is first played. Unplayed sections and endings are
+    analysed as their bars plus each ending.
+  - Unreadable symbols get an error and are skipped.
+- **`analyze_song`** command; TS names in `app/src/model.ts`. No UI yet (step 4).
+- **Tests:**
+  - Unit tests per key, numeral, function and unit kind.
+  - Proptests: every chord gets a label; transposing a passage keeps its labels and units.
+  - Fixture tests (`chart-model/tests/analysis.rs`, which also prints every chart with its
+    labels): Autumn Leaves in G minor with ii–V–Is into Bb and G minor; the blues reads
+    as a blues; the rhythm-changes bridge stays in Bb.
+- **Open question:** the Two Roads bridge (`Gm7 C7 Fmaj7 % Fm7 Bb7 …`) comes out in F
+  major (confidence 0.21), not C. Both readings are defensible; revisit if the overlay
+  makes it look wrong.
 
 ---
 
