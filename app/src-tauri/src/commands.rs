@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use guidetone_chart_io::Import;
+use guidetone_chart_io::{Export, Exporter, IReal, Import};
 use guidetone_chart_model::{
     BarCell, BarChord, ChordDiagram, ChordId, ChordVoicings, Issue, NextChordView, Setlist, Song,
     SongAnalysis, SuggestionView, TimeSignature, VoicingSettings, format_bar_cell, parse_bar_cell,
@@ -383,4 +383,10 @@ pub fn import_songs(
             })
             .collect())
     })
+}
+
+/// The song as an iReal Pro `irealb://` link, with notes on anything iReal can't hold.
+#[tauri::command]
+pub fn export_ireal(song: Song) -> Export {
+    IReal.export(&song)
 }

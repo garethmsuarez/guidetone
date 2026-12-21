@@ -1,6 +1,6 @@
 //! Import/export: iReal Pro, ChordPro, MusicXML.
 //!
-//! Each format is an [`Importer`] (and later an exporter). An import never fails as a
+//! Each format is an [`Importer`], an [`Exporter`] or both. An import never fails as a
 //! whole because of a chord or bar it can't read: those become [`Note`]s in the song's
 //! report, next to the bar they are in. Only input that isn't the format at all, or a
 //! song with no chart, fails.
@@ -35,6 +35,22 @@ pub trait Importer {
     fn detects(&self, input: &str) -> bool;
     /// Reads every song in `input`.
     fn import(&self, input: &str, ids: &mut dyn Ids) -> Result<Import, ImportError>;
+}
+
+/// A format a song can be written to.
+pub trait Exporter {
+    /// The format's name, for menus and messages: `iReal Pro`.
+    fn name(&self) -> &'static str;
+    /// The song in this format, with notes on what couldn't be written.
+    fn export(&self, song: &Song) -> Export;
+}
+
+/// An exported song: its text, and anything the format couldn't carry.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct Export {
+    pub text: String,
+    pub notes: Vec<Note>,
 }
 
 /// What an import found.

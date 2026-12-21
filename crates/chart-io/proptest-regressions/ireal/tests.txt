@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 10a137fe29cb2082df4be613763ef674ced2f86c12349042379f57d1ddd533e5 # shrinks to song = Song { schema_version: 1, id: "random", meta: Meta { title: "Random", composer: "", key: "", style: "", tempo: None, time_signature: "4/4", tags: [], extra: {} }, form: ["A"], sections: {"A": Section { label: "A", bars: [Bar { chords: [], extra: {} }], endings: [], extra: {} }}, voicing_overrides: {}, extra: {} }
