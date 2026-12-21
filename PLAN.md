@@ -16,10 +16,11 @@ folder, and paste the prompts below one phase at a time. Review and commit after
 | 4 Library + commands | ✅ Done (folder picker checked by hand) | `3a8bbc1`, `6e6e374` |
 | 5 Editor + rendering | ✅ Done (store, shell, chart rendering, editing, text mode) | `81392f6`, `8cf1012`, `567e422`, `7a72af1` |
 | 6 Voicings + fingerings | ✅ Done | `598fe81`, `87ad83f`, `fd7dffb`, `406a71d` |
-| 7 Analysis + suggestions | ✅ Done (4 steps) | `70ddf59`, `8c1ca42`, `e180413`, `865b7ec`, (this step) |
-| 8–9 | ⬜ Not started | n/a |
+| 7 Analysis + suggestions | ✅ Done (4 steps) | `70ddf59`, `8c1ca42`, `e180413`, `865b7ec`, `cc8fbbf` |
+| 8 Import + export | 🟨 In progress (step 1 of 6 done) | (this step) |
+| 9 | ⬜ Not started | n/a |
 
-**Next up:** phase 8, import and export (`chart-io`). Each phase below has a
+**Next up:** phase 8 step 2, importing in the app. Each phase below has a
 **Status** note listing what's done, what differs from the prompt, and what's missing.
 
 ### Decisions made along the way
@@ -730,7 +731,66 @@ Step 4, the overlay and next chord:
 
 **Done when:** a real iReal Pro playlist imports into the library with a per-song report.
 
-**Status: ⬜ Not started.**
+**Status: 🟨 In progress (step 1 done).**
+
+Steps:
+1. iReal Pro import in `chart-io`: links, HTML playlists, obfuscation, sections,
+   repeats, endings, time signatures, a per-song report. ✅
+2. Importing in the app: Tauri commands and File menu items for a file, a pasted link,
+   and a whole playlist into the library, with the per-song report. Check it with a real
+   iReal Pro export.
+3. iReal Pro export: a song as an `irealb://` link, round-tripping with step 1.
+4. ChordPro import and export.
+5. MusicXML export and import (needs an XML crate: ask first).
+6. PDF export through the webview's print, with a print stylesheet.
+
+Step 1, iReal Pro import (`crates/chart-io/src/ireal/`):
+- **Traits** (`lib.rs`):
+  - `Importer` has `name`, `detects` and `import`. An import returns songs, failed
+    songs (with a reason) and the playlist name.
+  - Ids come from the caller through an `Ids` trait (song ids and chord ids), so the
+    crate stays free of randomness and wasm-clean.
+  - Each song has `notes`: a `BarPlace` (section, ending, index) for each chord that
+    doesn't parse, and song-level notes for what was left out.
+- **Links:** `irealb://` and `irealbook://`, alone or found in an HTML page.
+  - Percent-decoded, keeping `+` (the augmented sign). Songs are split on `===`, with
+    the playlist name last.
+  - Fields: current format title, composer, style, key, chart (found by its
+    `1r34LbKcu7` prefix) and tempo two fields after it; older format title, composer,
+    style, key, chart.
+  - Conventions undone: "Kosma Joseph" → "Joseph Kosma" (two words only), "Girl From
+    Ipanema, The" → "The Girl From Ipanema", `G-` → "G minor", tempo 0 → none.
+- **Obfuscation** (`obfuscation.rs`): the 50-character block swap, which is its own
+  inverse (proptest), and the `XyQ`/`LZ`/`Kcl` abbreviations. `irealbook://` charts
+  aren't shuffled.
+- **Chart** (`chart.rs`): bar lines, cells, `x`/`r`/`n`, marks, `T44`, `N1`, staff
+  text, alternate chords. Spaces straight after a closing bar line are layout and are
+  dropped; elsewhere a bar of spaces is an empty bar.
+- **Beats:** each chord takes its cells (the chord and the spaces after it), scaled to
+  the bar. If that isn't whole beats, the bar is split evenly with the odd beat first,
+  which gives 2+1 in 3/4.
+- **Structure** (`structure.rs`):
+  - Sections are split at rehearsal marks: `*i` is Intro, `*V` is Verse, and bars
+    before the first mark are an Intro.
+  - `{ … }` plays a section twice; `{ … N1 … } N2 …` gives it endings.
+  - A section written out again (the last A) reuses its key if it plays what that
+    section plays next, otherwise it becomes `A2` with label A.
+  - Other repeats are written out as played and reported. The sections then collapse
+    again where they repeat.
+- **Symbols** (`symbol.rs`):
+  - `^7` → maj7, `-` → m, `h7` → m7b5, `o7` → dim7, `-^7` → mMaj7, `69` → 6/9,
+    `2` → add9, `-b6` → m(b13); `W/G` is the chord before over G.
+  - Every iReal quality parses except `7susadd3`, which is reported.
+- **Reported, not imported:** staff text (`<D.C. al Coda>`, `<3x>`), segno and coda
+  signs, N.C. part-way through a bar (N.C. for a whole bar is an empty bar), and time
+  signature changes. A song has one time signature, so those bars carry their own
+  beat count and validation warns.
+- **Fixtures** (`fixtures/ireal/`): five fixture tunes as an HTML playlist plus the
+  blues as an `irealbook://` link. They import with the same form shape, sections and
+  played bars as the `.chart` fixtures (compared by notes, not spelling), with no
+  notes and no validation issues.
+- **Caveat:** the fixtures were encoded from the documented format, not exported from
+  iReal Pro. Step 2's "done when" needs a real playlist.
 
 ---
 
