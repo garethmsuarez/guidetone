@@ -16,10 +16,10 @@ folder, and paste the prompts below one phase at a time. Review and commit after
 | 4 Library + commands | ✅ Done (folder picker checked by hand) | `3a8bbc1`, `6e6e374` |
 | 5 Editor + rendering | ✅ Done (store, shell, chart rendering, editing, text mode) | `81392f6`, `8cf1012`, `567e422`, `7a72af1` |
 | 6 Voicings + fingerings | ✅ Done | `598fe81`, `87ad83f`, `fd7dffb`, `406a71d` |
-| 7 Analysis + suggestions | 🟨 In progress (step 1 of 4: analysis) | (this step) |
+| 7 Analysis + suggestions | 🟨 In progress (steps 1–2 of 4 done) | `70ddf59`, (this step) |
 | 8–9 | ⬜ Not started | n/a |
 
-**Next up:** phase 7 step 2, the suggestion rule registry. Each phase below has a
+**Next up:** phase 7 step 3, the suggestions panel. Each phase below has a
 **Status** note listing what's done, what differs from the prompt, and what's missing.
 
 ### Decisions made along the way
@@ -559,12 +559,12 @@ Step 4, diagrams under the chart:
 
 **Done when:** selecting a ii–V–I offers sensible subs and accepting one is undoable.
 
-**Status: 🟨 In progress (step 1 done).**
+**Status: 🟨 In progress (steps 1–2 done).**
 
 Steps:
 1. Analysis: key estimate, roman numerals and functions, ii–V(–I) units, secondary
    dominants, tritone subs. ✅
-2. Suggestion rule registry with the substitution rules and their tests.
+2. Suggestion rule registry with the substitution rules and their tests. ✅
 3. Suggestions panel UI: preview, accept/reject, accepting is one undo step.
 4. Roman-numeral overlay on the chart; "suggest next chord".
 
@@ -614,6 +614,45 @@ Step 1, analysis (`crates/theory-core/src/analysis/`, `chart-model/src/analysis.
 - **Open question:** the Two Roads bridge (`Gm7 C7 Fmaj7 % Fm7 Bb7 …`) comes out in F
   major (confidence 0.21), not C. Both readings are defensible; revisit if the overlay
   makes it look wrong.
+
+Step 2, suggestions (`crates/theory-core/src/suggest/`, `chart-model/src/suggestions.rs`):
+- **Registry:** a `Rule` trait (`id`, `name`, `description`, `advanced`,
+  `applies(cx)`, `apply(cx)`). `rules()` lists them; `suggest(cx)` runs those that apply,
+  without repeats.
+  - The `Context` holds the analysed passage in playing order and the selection as an
+    index range.
+- **Suggestions:** a suggestion is a list of edits. Each edit replaces one chord with
+  chords that fill exactly its beats, so bars never change length and the app can apply
+  an edit by chord id.
+  - An inserted chord takes the second half of the chord it splits (the first half when
+    beats are odd).
+  - Computed roots get the usual spelling (`B7`, not `Cb7`; `Gb7`, `Db7`).
+- **Rules,** each in its own file with before/after tests:
+  - **Tritone sub:** `Db7` for `G7`, and `Abm7 Db7` for `Dm7 G7`.
+  - **Related ii:** `G7` becomes `Dm7 G7` (or `m7b5` before a minor target), unless the
+    ii is already there.
+  - **Backdoor:** `Fm7 Bb7` for the ii–V into a major chord; a lone V shares its beats.
+  - **Diminished passing chord:** between roots a whole step apart, up or down.
+  - **Chromatic approach:** the target's chord type, a half step above.
+  - **Extensions by function:** a dominant into major takes 9, 13 or #11; into minor
+    b9, b13 or alt. Major chords take maj9, 6/9 or maj7#11; minor 7ths m9 or m11; minor
+    tonics m6, m6/9 or mMaj7.
+  - **Coltrane** (advanced): ii–V–I with a held I becomes a cycle of major 3rds.
+- **`song_suggestions(song, selection)`** reads the song the same way `song_analysis`
+  does; that code is now shared. Results use rule names and chord ids, and the replaced
+  chords are `BarChord`s.
+  - Exposed as the `suggest_substitutions` command. "Suggest next chord" moves to step 4
+    with the overlay.
+- **Tests:**
+  - Rule tests.
+  - A proptest: edits are sorted and fill their chord's beats, and symbols round-trip.
+  - Every chord of every fixture as a selection gives well-formed suggestions.
+  - A test prints what Autumn Leaves gets per bar.
+- **Known issue (Phase 6, not fixed here):** the guitar proptest found
+  `Bbaug7add9add13/Bb` with capo 2 and a 3-fret span, which gets no fingering at all.
+  Six distinct notes with the root lowest may not fit in three frets. Decide whether the
+  search should relax the colour tones when nothing fits, or the property should allow
+  empty results for such chords.
 
 ---
 

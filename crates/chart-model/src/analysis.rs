@@ -110,45 +110,23 @@ pub enum UnitKindName {
 /// back to the top); chords the form never plays are analysed per section. Unreadable
 /// symbols get an error and are skipped, so the chords either side count as neighbours.
 pub fn song_analysis(song: &Song) -> SongAnalysis {
-    let prior = Key::parse(&song.meta.key).ok();
-    let section_order = section_order(song);
-    let keys: BTreeMap<&str, KeyEstimate> = section_order
-        .iter()
-        .map(|&name| (name, section_key(&song.sections[name], prior)))
-        .collect();
-
+    let keys = SectionKeys::of(song);
     let mut labels: BTreeMap<&ChordId, Label> = BTreeMap::new();
     let mut units = Units::default();
-
-    // In playing order.
-    let played: Vec<(&ChordEvent, Key)> = song
-        .played_bars()
-        .into_iter()
-        .flat_map(|p| {
-            let key = keys[p.section].key;
-            p.bar.chords.iter().map(move |c| (c, key))
-        })
-        .collect();
-    label_passage(&played, true, &mut labels, &mut units);
-
-    // Whatever wasn't played (sections out of the form, endings never reached): each
-    // section's bars with each of its endings in turn.
-    for &name in &section_order {
-        let section = &song.sections[name];
-        let key = keys[name].key;
-        for events in section_passes(section) {
-            if events.iter().all(|e| labels.contains_key(&e.id)) {
-                continue;
-            }
-            let passage: Vec<(&ChordEvent, Key)> = events.into_iter().map(|e| (e, key)).collect();
-            label_passage(&passage, false, &mut labels, &mut units);
+    let passages = passages(song, &keys);
+    for passage in &passages {
+        // Later passages only matter for chords the earlier ones didn't reach.
+        if passage.events.iter().all(|e| labels.contains_key(&e.id)) {
+            continue;
         }
+        label_passage(passage, &mut labels, &mut units);
     }
+    let played = &passages[0].events;
 
     let mut seen = BTreeSet::new();
     let chords = played
         .iter()
-        .map(|(e, _)| *e)
+        .copied()
         .chain(song.chord_events())
         .filter(|e| seen.insert(&e.id))
         .map(|e| ChordLabel {
@@ -161,17 +139,101 @@ pub fn song_analysis(song: &Song) -> SongAnalysis {
         .collect();
 
     SongAnalysis {
-        sections: section_order
+        sections: keys
+            .order
             .iter()
             .map(|&name| SectionKey {
                 section: name.to_owned(),
-                key: keys[name].key.to_string(),
-                confidence: keys[name].confidence,
+                key: keys.estimates[name].key.to_string(),
+                confidence: keys.estimates[name].confidence,
             })
             .collect(),
         chords,
         units: units.list,
     }
+}
+
+/// Each section's estimated key, with the song's `key` as the tiebreak.
+pub(crate) struct SectionKeys<'a> {
+    /// Sections the form plays, in first-played order, then the rest in key order.
+    pub order: Vec<&'a str>,
+    pub estimates: BTreeMap<&'a str, KeyEstimate>,
+}
+
+impl<'a> SectionKeys<'a> {
+    pub fn of(song: &'a Song) -> Self {
+        let prior = Key::parse(&song.meta.key).ok();
+        let order = section_order(song);
+        let estimates = order
+            .iter()
+            .map(|&name| (name, section_key(&song.sections[name], prior)))
+            .collect();
+        Self { order, estimates }
+    }
+}
+
+/// A run of chords to analyse together, each heard in its section's key.
+pub(crate) struct Passage<'a> {
+    pub events: Vec<&'a ChordEvent>,
+    pub keys: Vec<Key>,
+    /// Whether the last chord leads back to the first.
+    pub looped: bool,
+}
+
+impl<'a> Passage<'a> {
+    /// The readable chords, with the events they come from. Unreadable symbols are left
+    /// out (with their errors), so the chords either side count as neighbours.
+    pub fn chords(
+        &self,
+    ) -> (
+        Vec<&'a ChordEvent>,
+        Vec<AnalysisChord>,
+        Vec<(&'a ChordEvent, String)>,
+    ) {
+        let mut events = Vec::new();
+        let mut chords = Vec::new();
+        let mut errors = Vec::new();
+        for (&event, &key) in self.events.iter().zip(&self.keys) {
+            match ChordSymbol::parse(&event.symbol) {
+                Ok(symbol) => {
+                    events.push(event);
+                    chords.push(AnalysisChord {
+                        symbol,
+                        beats: event.beats,
+                        key,
+                    });
+                }
+                Err(e) => errors.push((event, e.to_string())),
+            }
+        }
+        (events, chords, errors)
+    }
+}
+
+/// The song as passages: first the whole form in playing order (looping back to the
+/// top), then each section's bars with each of its endings in turn, so chords the form
+/// never reaches are covered too.
+pub(crate) fn passages<'a>(song: &'a Song, keys: &SectionKeys<'a>) -> Vec<Passage<'a>> {
+    let played = song.played_bars();
+    let mut out = vec![Passage {
+        events: played.iter().flat_map(|p| &p.bar.chords).collect(),
+        keys: played
+            .iter()
+            .flat_map(|p| p.bar.chords.iter().map(|_| keys.estimates[p.section].key))
+            .collect(),
+        looped: true,
+    }];
+    for &name in &keys.order {
+        let key = keys.estimates[name].key;
+        for events in section_passes(&song.sections[name]) {
+            out.push(Passage {
+                keys: vec![key; events.len()],
+                events,
+                looped: false,
+            });
+        }
+    }
+    out
 }
 
 /// Sections the form plays, in first-played order, then the rest in key order.
@@ -235,36 +297,21 @@ impl Units {
 /// Analyses one passage and labels the chords not labelled yet. Its units are kept when
 /// they take in a chord not labelled before.
 fn label_passage<'a>(
-    passage: &[(&'a ChordEvent, Key)],
-    looped: bool,
+    passage: &Passage<'a>,
     labels: &mut BTreeMap<&'a ChordId, Label>,
     units: &mut Units,
 ) {
     let fresh: BTreeSet<&ChordId> = passage
+        .events
         .iter()
-        .map(|(e, _)| &e.id)
+        .map(|e| &e.id)
         .filter(|id| !labels.contains_key(id))
         .collect();
-    let mut readable: Vec<&'a ChordEvent> = Vec::new();
-    let mut chords: Vec<AnalysisChord> = Vec::new();
-    for &(event, key) in passage {
-        match ChordSymbol::parse(&event.symbol) {
-            Ok(symbol) => {
-                readable.push(event);
-                chords.push(AnalysisChord {
-                    symbol,
-                    beats: event.beats,
-                    key,
-                });
-            }
-            Err(e) => {
-                labels.entry(&event.id).or_insert(Label::Error {
-                    message: e.to_string(),
-                });
-            }
-        }
+    let (readable, chords, errors) = passage.chords();
+    for (event, message) in errors {
+        labels.entry(&event.id).or_insert(Label::Error { message });
     }
-    let analysis = analyze(&chords, looped);
+    let analysis = analyze(&chords, passage.looped);
     for (event, result) in readable.iter().zip(&analysis.chords) {
         labels.entry(&event.id).or_insert_with(|| label(result));
     }
