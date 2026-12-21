@@ -16,10 +16,10 @@ folder, and paste the prompts below one phase at a time. Review and commit after
 | 4 Library + commands | ✅ Done (folder picker checked by hand) | `3a8bbc1`, `6e6e374` |
 | 5 Editor + rendering | ✅ Done (store, shell, chart rendering, editing, text mode) | `81392f6`, `8cf1012`, `567e422`, `7a72af1` |
 | 6 Voicings + fingerings | ✅ Done | `598fe81`, `87ad83f`, `fd7dffb`, `406a71d` |
-| 7 Analysis + suggestions | 🟨 In progress (steps 1–2 of 4 done) | `70ddf59`, (this step) |
+| 7 Analysis + suggestions | 🟨 In progress (steps 1–3 of 4 done) | `70ddf59`, `8c1ca42`, `e180413`, (this step) |
 | 8–9 | ⬜ Not started | n/a |
 
-**Next up:** phase 7 step 3, the suggestions panel. Each phase below has a
+**Next up:** phase 7 step 4, the roman-numeral overlay and "suggest next chord". Each phase below has a
 **Status** note listing what's done, what differs from the prompt, and what's missing.
 
 ### Decisions made along the way
@@ -559,13 +559,13 @@ Step 4, diagrams under the chart:
 
 **Done when:** selecting a ii–V–I offers sensible subs and accepting one is undoable.
 
-**Status: 🟨 In progress (steps 1–2 done).**
+**Status: 🟨 In progress (steps 1–3 done).**
 
 Steps:
 1. Analysis: key estimate, roman numerals and functions, ii–V(–I) units, secondary
    dominants, tritone subs. ✅
 2. Suggestion rule registry with the substitution rules and their tests. ✅
-3. Suggestions panel UI: preview, accept/reject, accepting is one undo step.
+3. Suggestions panel UI: preview, accept/reject, accepting is one undo step. ✅
 4. Roman-numeral overlay on the chart; "suggest next chord".
 
 Step 1, analysis (`crates/theory-core/src/analysis/`, `chart-model/src/analysis.rs`):
@@ -655,6 +655,31 @@ Step 2, suggestions (`crates/theory-core/src/suggest/`, `chart-model/src/suggest
   - `Cmno5/E` with the capo at 3 and a 3-fret span: no shape exists at all, so the
     diagram shows nothing. The proptest now requires a fingering only from a 4-fret span
     up; 20,000 cases pass.
+
+Step 3, the suggestions panel (`app/src/suggest/`):
+- **`SuggestionsPanel`** sits in the side column under the voicing panel and covers the
+  selected bar's chords.
+  - It calls `suggest_substitutions` whenever the song or the bar changes.
+  - Suggestions are grouped by rule; the rule's description is the heading's tooltip.
+    Coltrane changes are under a closed "Advanced".
+  - Clicking a suggestion opens its preview: each bar it changes, before (struck
+    through) → after, as chart text (`Cmaj7(3) C#dim7(1)` when the beats differ).
+  - **Accept** is one undo step, labelled with the suggestion. The list then refreshes
+    for the new chords.
+  - **Dismiss** hides a suggestion for as long as that bar stays selected.
+- **`applySuggestion`** (`document/edits.ts`) replaces each chord in its bar:
+  - The replacement with the same symbol keeps the chord's id, else the first one does.
+    A pin follows its chord and warns if it no longer fits (never silently changed).
+  - New chords get new ids. Several edits in one bar are applied from the last chord
+    back.
+  - It changes nothing, and returns false, if a chord is gone or respelled since the
+    suggestion was made.
+- **Tests:** `applySuggestion`, the preview helpers, and the panel (grouping, Advanced,
+  preview, accept → one undo step → undo, dismiss, empty bar, failure).
+- **Done when** (phase 7): selecting a ii–V–I offers sensible subs and accepting one is
+  undoable. The chart-model test `a_ii_v_i_offers_subs` and the panel's accept/undo test
+  cover it.
+- **Not checked in the running app yet** (no visual check this step).
 
 ---
 
