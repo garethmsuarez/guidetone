@@ -5,6 +5,7 @@
 //! one or more chords that fill exactly its beats, so bar lines never move (`G7` becomes
 //! `Dm7(2) G7(2)`). [`rules`] lists them all; [`suggest`] runs every one that applies.
 
+mod next;
 mod rules;
 
 #[cfg(test)]
@@ -17,6 +18,7 @@ use crate::analysis::{Analysis, AnalysisChord};
 use crate::chord::ChordSymbol;
 use crate::pitch::{Letter, NoteName};
 
+pub use next::{NextChord, next_chords};
 pub use rules::{
     Backdoor, ChromaticApproach, Coltrane, Extensions, PassingDiminished, RelatedIi, TritoneSub,
 };

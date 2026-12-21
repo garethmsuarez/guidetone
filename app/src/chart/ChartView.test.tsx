@@ -93,6 +93,65 @@ describe("ChartView", () => {
   });
 });
 
+describe("analysis overlay", () => {
+  beforeEach(() => {
+    resetTauri();
+    clearParseCache();
+    localStorage.clear();
+    onCommand("parse_chords", (args) =>
+      (args?.symbols as string[]).map((s) =>
+        s === "Bbmaj7"
+          ? bbmaj7
+          : { status: "error", message: "expected a root note A–G", position: 0 },
+      ),
+    );
+    onCommand("analyze_song", () => ({
+      sections: [{ section: "A", key: "Bb major", confidence: 0.8 }],
+      chords: [
+        {
+          chord_id: "a0000000",
+          symbol: "Bbmaj7",
+          analysis: {
+            kind: "chord",
+            label: "Imaj7",
+            roman: "Imaj7",
+            function: "tonic",
+            target: null,
+            key: "Bb major",
+          },
+        },
+        { chord_id: "a0000002", symbol: "H7", analysis: { kind: "error", message: "bad" } },
+      ],
+      units: [],
+    }));
+  });
+
+  it("is off until asked for, then shows numerals and the section's key", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<ChartView song={song} />);
+    await vi.waitFor(() => {
+      expect(container.querySelector('[data-symbol="Bbmaj7"]')).toBeInTheDocument();
+    });
+    expect(tauri.invoke).not.toHaveBeenCalledWith("analyze_song", expect.anything(), undefined);
+    expect(container.querySelector(".numeral")).toBeNull();
+
+    await user.click(screen.getByRole("checkbox", { name: "Analysis" }));
+    await vi.waitFor(() => {
+      expect(container.querySelector('[data-numeral="Imaj7"]')).toBeInTheDocument();
+    });
+    const numeral = container.querySelector('[data-numeral="Imaj7"]');
+    expect(numeral).toHaveClass("numeral", "tonic");
+    expect(numeral?.querySelector("title")).toHaveTextContent("Bbmaj7: Imaj7, tonic, in Bb major");
+    // Only chords Rust could read get one.
+    expect(container.querySelectorAll(".numeral")).toHaveLength(1);
+    expect(container.querySelector(".section-name")).toHaveTextContent("Bb major");
+
+    await user.click(screen.getByRole("checkbox", { name: "Analysis" }));
+    expect(container.querySelector(".numeral")).toBeNull();
+    expect(container.querySelector(".section-name")).toBeNull();
+  });
+});
+
 /** A stand-in for Rust's bar cell rules, enough for these tests. */
 function fakeBarCommands() {
   onCommand("format_bar", (args) => {

@@ -1,5 +1,6 @@
 // Reharmonization suggestions for the selected bar: grouped by rule, each with a preview
-// of the bars it changes, Accept (one undoable edit) and Dismiss. Rust finds them, in the
+// of the bars it changes, Accept (one undoable edit) and Dismiss. An empty bar gets
+// next-chord ideas instead. Rust finds them, in the
 // context of where the bar is played; they are derived data until accepted.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { describeBar, type BarRef } from "../barRef";
@@ -7,6 +8,7 @@ import { applySuggestion, barAt } from "../document/edits";
 import { useDocument } from "../document/store";
 import { commands } from "../generated/bindings";
 import type { Song, SuggestionView } from "../model";
+import { NextChords } from "./NextChords";
 import { previewBars } from "./preview";
 
 interface Props {
@@ -53,7 +55,12 @@ export function SuggestionsPanel({ song, bar }: Props) {
 
   let body: ReactNode;
   if (ids.length === 0) {
-    body = <p className="hint">This bar has no chords.</p>;
+    body = (
+      <>
+        <p className="hint">This bar has no chords.</p>
+        <NextChords song={song} bar={bar} />
+      </>
+    );
   } else if (!answer) {
     body = <p className="hint">Looking for suggestions…</p>;
   } else if (answer.kind === "error") {

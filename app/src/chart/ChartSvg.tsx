@@ -2,6 +2,11 @@ import type { ReactNode } from "react";
 import { barKey, describeBar, sameBar, type BarRef } from "../barRef";
 import type { BarlineStyle, ChartLayout, LayoutItem } from "./layout";
 import { RAISED_SCALE, RAISED_SHIFT, type Run } from "./typography";
+import { chordPlace, functionWords, type Numeral } from "./useAnalysis";
+
+/** Below the chord's baseline, inside the staff. */
+const NUMERAL_DROP = 14;
+const NUMERAL_SIZE = 11;
 
 /** Chord text as tspans: raised runs smaller and shifted up, then back down. */
 function ChordText({ runs, size }: { runs: Run[]; size: number }) {
@@ -86,7 +91,14 @@ function Barline({
   }
 }
 
-function Item({ item }: { item: LayoutItem }) {
+interface Overlay {
+  /** Numerals by chord place ([`chordPlace`]). */
+  numerals?: Map<string, Numeral>;
+  /** Each section's key, by section key. */
+  keys?: Map<string, string>;
+}
+
+function Item({ item, overlay }: { item: LayoutItem; overlay: Overlay }) {
   switch (item.kind) {
     case "text":
       return (
@@ -108,9 +120,9 @@ function Item({ item }: { item: LayoutItem }) {
           <text x={item.x - 2 + width / 2} y={item.y} textAnchor="middle">
             {item.section}
           </text>
-          {item.label && (
+          {(item.label ?? overlay.keys?.get(item.section)) && (
             <text x={item.x + 34} y={item.y - 37} className="section-name">
-              {item.label}
+              {[item.label, overlay.keys?.get(item.section)].filter(Boolean).join(" · ")}
             </text>
           )}
         </g>
@@ -118,18 +130,34 @@ function Item({ item }: { item: LayoutItem }) {
     }
     case "barline":
       return <Barline x={item.x} y={item.y} height={item.height} style={item.style} />;
-    case "chord":
+    case "chord": {
+      const numeral = overlay.numerals?.get(chordPlace(item.bar, item.chord));
       return (
-        <text
-          x={item.x}
-          y={item.y}
-          className={item.error ? "chord invalid" : "chord"}
-          data-symbol={item.symbol}
-        >
-          <ChordText runs={item.runs} size={item.size} />
-          <title>{item.error ? `Can’t read “${item.symbol}”: ${item.error}` : item.symbol}</title>
-        </text>
+        <>
+          <text
+            x={item.x}
+            y={item.y}
+            className={item.error ? "chord invalid" : "chord"}
+            data-symbol={item.symbol}
+          >
+            <ChordText runs={item.runs} size={item.size} />
+            <title>{item.error ? `Can’t read “${item.symbol}”: ${item.error}` : item.symbol}</title>
+          </text>
+          {numeral && (
+            <text
+              x={item.x}
+              y={item.y + NUMERAL_DROP}
+              fontSize={NUMERAL_SIZE}
+              className={`numeral ${numeral.function}`}
+              data-numeral={numeral.label}
+            >
+              {numeral.label}
+              <title>{`${item.symbol}: ${numeral.label}, ${functionWords(numeral.function)}, in ${numeral.key}`}</title>
+            </text>
+          )}
+        </>
       );
+    }
     case "repeat-bar":
       return (
         <text
@@ -202,10 +230,19 @@ interface Props {
   onActivateBar?: (ref: BarRef) => void;
   /** Drawn last, on top (the bar editor). */
   children?: ReactNode;
+  /** Roman numerals under the chords, and section keys. */
+  overlay?: Overlay;
 }
 
 /** Draws a chart layout. Scales to the width of its container. */
-export function ChartSvg({ layout, title, selected, onActivateBar, children }: Props) {
+export function ChartSvg({
+  layout,
+  title,
+  selected,
+  onActivateBar,
+  children,
+  overlay = {},
+}: Props) {
   const bars = layout.items.filter((item): item is BarItem => item.kind === "bar");
   const highlight = bars.find((b) => sameBar(b.bar, selected));
   return (
@@ -225,7 +262,7 @@ export function ChartSvg({ layout, title, selected, onActivateBar, children }: P
         />
       )}
       {layout.items.map((item, i) => (
-        <Item key={i} item={item} />
+        <Item key={i} item={item} overlay={overlay} />
       ))}
       {onActivateBar &&
         bars.map((item) => (

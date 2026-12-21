@@ -29,6 +29,7 @@ import type {
   UnitView_Serialize,
   SuggestionView,
   EditView,
+  NextChordView,
   BarChord,
   Bar_Serialize,
   ChordEvent,
@@ -80,7 +81,7 @@ export type UnitView = UnitView_Serialize;
 export type { FunctionName, SectionKey, UnitKindName };
 
 // Reharmonization suggestions for a selection; accepting one is an app edit.
-export type { EditView, SuggestionView };
+export type { EditView, NextChordView, SuggestionView };
 
 // Reading what the user types: one bar (`Cm7(3) F7`) and chord symbols.
 export type ParsedChord = ParsedChord_Serialize;

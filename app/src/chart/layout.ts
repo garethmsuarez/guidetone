@@ -101,7 +101,8 @@ export function sectionOrder(song: Song): string[] {
   return order;
 }
 
-function beatsPerBar(timeSignature: string): number {
+/** Beats in a bar: the time signature's top number (4 if it can't be read). */
+export function beatsPerBar(timeSignature: string): number {
   const n = Number.parseInt(timeSignature.split("/")[0] ?? "", 10);
   return Number.isFinite(n) && n > 0 ? n : 4;
 }

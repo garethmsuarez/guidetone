@@ -10,6 +10,7 @@ import { DEFAULT_OPTIONS, layoutChart } from "./layout";
 import { ChartDiagrams } from "../voicing/ChartDiagrams";
 import { useVoicingSettings } from "../voicing/settings";
 import { useChartSettings } from "./settings";
+import { useAnalysis } from "./useAnalysis";
 import { useParsedChords } from "./useParsedChords";
 
 function symbolsOf(song: Song): string[] {
@@ -35,6 +36,9 @@ interface Props {
 export function ChartView({ song, onSelectBar }: Props) {
   const majorSeventh = useChartSettings((s) => s.majorSeventh);
   const setMajorSeventh = useChartSettings((s) => s.setMajorSeventh);
+  const showAnalysis = useChartSettings((s) => s.showAnalysis);
+  const setShowAnalysis = useChartSettings((s) => s.setShowAnalysis);
+  const overlay = useAnalysis(song, showAnalysis);
   const showDiagrams = useVoicingSettings((s) => s.showDiagrams);
   const setShowDiagrams = useVoicingSettings((s) => s.setShowDiagrams);
   const edit = useDocument((s) => s.edit);
@@ -197,6 +201,16 @@ export function ChartView({ song, onSelectBar }: Props) {
             />
             Diagrams
           </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={showAnalysis}
+              onChange={(e) => {
+                setShowAnalysis(e.target.checked);
+              }}
+            />
+            Analysis
+          </label>
         </div>
       </div>
       <div ref={svgHost}>
@@ -204,6 +218,7 @@ export function ChartView({ song, onSelectBar }: Props) {
           layout={layout}
           title={song.meta.title || "Untitled"}
           selected={selected}
+          overlay={overlay}
           onActivateBar={(bar) => {
             setSelection({ bar, editing: true });
           }}

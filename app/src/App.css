@@ -886,9 +886,37 @@ button.link {
   margin-top: 0.3rem;
 }
 
+.next-chord .reason {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
 .suggestions-panel details.advanced summary {
   margin-top: 0.6rem;
   cursor: pointer;
   font-size: 0.85rem;
   color: var(--muted);
+}
+
+/* Analysis overlay: numerals under the chords, coloured by function */
+.chart .numeral {
+  fill: var(--muted);
+  font-style: italic;
+}
+
+.chart .numeral.dominant,
+.chart .numeral.secondary_dominant,
+.chart .numeral.tritone_sub,
+.chart .numeral.backdoor_dominant {
+  fill: #b3541e;
+}
+
+.chart .numeral.predominant,
+.chart .numeral.related_ii {
+  fill: #2f6f9f;
+}
+
+.chart .numeral.tonic,
+.chart .numeral.tonicized {
+  fill: #3c7a3c;
 }

@@ -3,7 +3,16 @@
 // Pure apart from `newChordId`'s randomness, so they are easy to test.
 import type { Draft } from "immer";
 import type { BarRef } from "../barRef";
-import type { Bar, BarChord, GuitarPin, PianoPin, Section, Song, SuggestionView } from "../model";
+import type {
+  Bar,
+  BarChord,
+  ChordEvent,
+  GuitarPin,
+  PianoPin,
+  Section,
+  Song,
+  SuggestionView,
+} from "../model";
 
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 
@@ -68,6 +77,23 @@ export function barAt(song: Song, ref: BarRef): Bar | undefined {
 export function previousBar(song: Song, ref: BarRef): Bar | undefined {
   if (ref.index > 0) return barList(song, ref)?.[ref.index - 1];
   if (ref.ending !== null) return song.sections[ref.section]?.bars.at(-1);
+  return undefined;
+}
+
+/**
+ * The last chord written before `ref`: in earlier bars of its list, then (for an ending)
+ * the section's own bars. Empty bars are skipped. Undefined at the start of a section.
+ */
+export function chordBefore(song: Song, ref: BarRef): ChordEvent | undefined {
+  const list = barList(song, ref) ?? [];
+  const earlier = [
+    ...(ref.ending === null ? [] : (song.sections[ref.section]?.bars ?? [])),
+    ...list.slice(0, ref.index),
+  ];
+  for (let i = earlier.length - 1; i >= 0; i--) {
+    const last = earlier[i]?.chords.at(-1);
+    if (last) return last;
+  }
   return undefined;
 }
 

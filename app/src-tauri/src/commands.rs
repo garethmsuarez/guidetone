@@ -4,8 +4,8 @@
 use std::path::PathBuf;
 
 use guidetone_chart_model::{
-    BarCell, BarChord, ChordDiagram, ChordId, ChordVoicings, Issue, Setlist, Song, SongAnalysis,
-    SuggestionView, TimeSignature, VoicingSettings, format_bar_cell, parse_bar_cell,
+    BarCell, BarChord, ChordDiagram, ChordId, ChordVoicings, Issue, NextChordView, Setlist, Song,
+    SongAnalysis, SuggestionView, TimeSignature, VoicingSettings, format_bar_cell, parse_bar_cell,
 };
 use guidetone_library::{Facets, SetlistFile, SongFilters, SongSummary};
 use guidetone_theory_core::{ChordParts, ChordSymbol};
@@ -293,4 +293,10 @@ pub async fn analyze_song(song: Song) -> SongAnalysis {
 #[tauri::command]
 pub async fn suggest_substitutions(song: Song, selection: Vec<ChordId>) -> Vec<SuggestionView> {
     guidetone_chart_model::song_suggestions(&song, &selection)
+}
+
+/// Chords that could follow the chord `after` in the open song, from what it does there.
+#[tauri::command]
+pub async fn suggest_next_chords(song: Song, after: ChordId) -> Vec<NextChordView> {
+    guidetone_chart_model::song_next_chords(&song, &after)
 }
