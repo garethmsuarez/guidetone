@@ -8,7 +8,8 @@
 //! - at most `max_tensions` notes are tensions (tones the chord allows beyond the
 //!   symbol's own, like the 13 on a plain `C7`);
 //! - the required roles are present (3rd, 7th and the symbol's colour tones by default;
-//!   a role the chord doesn't have is not required);
+//!   a role the chord doesn't have is not required). When no fingering has all the colour
+//!   tones, the search runs again without them, so every chord gets something;
 //! - the lowest note is the slash bass if there is one, else the root, 3rd, 5th or 7th
 //!   (not an extension like the 13);
 //! - at most one muted string sits between sounding strings;
@@ -148,10 +149,55 @@ pub fn guitar_fingerings(
 ) -> Vec<GuitarFingering> {
     let palette = Palette::new(chord);
     let tone_of = ToneMap::new(&palette);
-    let strings = options.tuning.len();
-    if strings == 0 || options.max_span == 0 {
+    if options.tuning.is_empty() || options.max_span == 0 {
         return Vec::new();
     }
+    let mut out = search(&palette, &tone_of, options);
+    // Too many written tones to fit the hand (`Bbaug7add9add13/Bb` in three frets): keep
+    // the 3rd, 7th and bass, and let the colour tones go rather than show nothing.
+    if out.is_empty() && options.required.contains(&Role::Colour) {
+        let relaxed = GuitarOptions {
+            required: options
+                .required
+                .iter()
+                .copied()
+                .filter(|&r| r != Role::Colour)
+                .collect(),
+            ..options.clone()
+        };
+        out = search(&palette, &tone_of, &relaxed);
+    }
+
+    let target = options.position;
+    let mut scored: Vec<(u32, GuitarFingering)> = out
+        .into_iter()
+        .map(|f| {
+            let style = style_cost(&f, &palette);
+            let pos = u32::from(f.position.abs_diff(target.max(1)));
+            let all_open = f.frets.iter().flatten().all(|&x| x == 0);
+            let pos = if all_open {
+                u32::from(target.saturating_sub(1))
+            } else {
+                pos
+            };
+            let score = match previous {
+                Some(p) => voice_leading_distance(p, &f.notes) + pos / 2 + style,
+                None => pos + style,
+            };
+            (score, f)
+        })
+        .collect();
+    scored.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.frets.cmp(&b.1.frets)));
+    scored
+        .into_iter()
+        .take(options.limit)
+        .map(|(_, f)| f)
+        .collect()
+}
+
+/// Every fingering that keeps the rules, unranked.
+fn search(palette: &Palette, tone_of: &ToneMap, options: &GuitarOptions) -> Vec<GuitarFingering> {
+    let strings = options.tuning.len();
     let open: Vec<u8> = options
         .tuning
         .iter()
@@ -184,8 +230,8 @@ pub fn guitar_fingerings(
         };
         walk(
             &choices,
-            &tone_of,
-            &palette,
+            tone_of,
+            palette,
             &open,
             limits,
             &mut frets,
@@ -194,39 +240,14 @@ pub fn guitar_fingerings(
                 if seen.contains(frets) {
                     return;
                 }
-                if let Some(f) = check(frets, &open, &palette, &tone_of, options) {
+                if let Some(f) = check(frets, &open, palette, tone_of, options) {
                     seen.insert(frets.to_vec());
                     out.push(f);
                 }
             },
         );
     }
-
-    let target = options.position;
-    let mut scored: Vec<(u32, GuitarFingering)> = out
-        .into_iter()
-        .map(|f| {
-            let style = style_cost(&f, &palette);
-            let pos = u32::from(f.position.abs_diff(target.max(1)));
-            let all_open = f.frets.iter().flatten().all(|&x| x == 0);
-            let pos = if all_open {
-                u32::from(target.saturating_sub(1))
-            } else {
-                pos
-            };
-            let score = match previous {
-                Some(p) => voice_leading_distance(p, &f.notes) + pos / 2 + style,
-                None => pos + style,
-            };
-            (score, f)
-        })
-        .collect();
-    scored.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.frets.cmp(&b.1.frets)));
-    scored
-        .into_iter()
-        .take(options.limit)
-        .map(|(_, f)| f)
-        .collect()
+    out
 }
 
 fn style_cost(f: &GuitarFingering, palette: &Palette) -> u32 {
@@ -643,6 +664,35 @@ mod tests {
         assert!(d.iter().any(|f| diagram(&f.frets) == "000232"));
     }
 
+    #[test]
+    fn too_many_written_tones_let_the_colour_go() {
+        // Found by the proptest: neither fits its colour tones in three frets.
+        for (symbol, capo) in [("Bbaug7add9add13/Bb", 2), ("Bm(add9)-9/E", 4)] {
+            let options = GuitarOptions {
+                capo,
+                max_span: 3,
+                ..GuitarOptions::default()
+            };
+            let c = chord(symbol);
+            let palette = Palette::new(&c);
+            let found = guitar_fingerings(&c, &options, None);
+            assert!(!found.is_empty(), "{symbol}");
+            for f in &found {
+                assert!(Role::Third.satisfied(&palette, &f.tones), "{symbol}");
+                assert!(Role::Seventh.satisfied(&palette, &f.tones), "{symbol}");
+                assert_eq!(f.notes[0] % 12, palette.pitch_class(palette.bass.unwrap()));
+            }
+        }
+        // A chord whose colour fits keeps it.
+        let c = chord("G7b9");
+        let palette = Palette::new(&c);
+        assert!(
+            guitar_fingerings(&c, &GuitarOptions::default(), None)
+                .iter()
+                .all(|f| Role::Colour.satisfied(&palette, &f.tones))
+        );
+    }
+
     fn options_strategy() -> impl Strategy<Value = GuitarOptions> {
         (0u8..5, 3u8..6, prop::bool::ANY).prop_map(|(capo, span, drop_d)| GuitarOptions {
             capo,
@@ -668,7 +718,9 @@ mod tests {
             let Ok(chord) = input.parse::<ChordSymbol>() else { return Ok(()) };
             let palette = Palette::new(&chord);
             let found = guitar_fingerings(&chord, &options, None);
-            prop_assert!(!found.is_empty(), "no fingering for {}", input);
+            // A 3-fret hand can't always hold an awkward slash chord (`Cmno5/E` with the
+            // capo at 3); the chart then shows no diagram. From 4 frets, everything fits.
+            prop_assert!(!found.is_empty() || options.max_span < 4, "no fingering for {}", input);
             for f in &found {
                 let what = format!("{input} {}", diagram(&f.frets));
                 let fretted: Vec<u8> = f.frets.iter().flatten().copied().filter(|&x| x > 0).collect();
@@ -677,8 +729,12 @@ mod tests {
                 }
                 prop_assert!(fretted.iter().all(|&x| x <= options.max_fret), "fret: {}", what);
                 prop_assert!(f.notes.len() >= usize::from(options.min_strings), "strings: {}", what);
-                for role in &options.required {
+                for role in options.required.iter().filter(|&&r| r != Role::Colour) {
                     prop_assert!(role.satisfied(&palette, &f.tones), "missing {:?}: {}", role, what);
+                }
+                // Colour tones are let go only when no fingering has them all.
+                if found.iter().any(|g| Role::Colour.satisfied(&palette, &g.tones)) {
+                    prop_assert!(Role::Colour.satisfied(&palette, &f.tones), "missing colour: {}", what);
                 }
                 for (&n, &t) in f.notes.iter().zip(&f.tones) {
                     prop_assert_eq!(n % 12, palette.pitch_class(t), "pitch: {}", what);

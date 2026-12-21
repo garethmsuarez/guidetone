@@ -648,11 +648,13 @@ Step 2, suggestions (`crates/theory-core/src/suggest/`, `chart-model/src/suggest
   - A proptest: edits are sorted and fill their chord's beats, and symbols round-trip.
   - Every chord of every fixture as a selection gives well-formed suggestions.
   - A test prints what Autumn Leaves gets per bar.
-- **Known issue (Phase 6, not fixed here):** the guitar proptest found
-  `Bbaug7add9add13/Bb` with capo 2 and a 3-fret span, which gets no fingering at all.
-  Six distinct notes with the root lowest may not fit in three frets. Decide whether the
-  search should relax the colour tones when nothing fits, or the property should allow
-  empty results for such chords.
+- **Phase 6 fix (guitar):** random proptest cases found chords that got no fingering:
+  - `Bbaug7add9add13/Bb` (capo 2) and `Bm(add9)-9/E` (capo 4) at a 3-fret span: the
+    written colour tones don't fit. The search now runs again without the colour tones,
+    so the 3rd, 7th and bass stay and the chart still shows something (unit test).
+  - `Cmno5/E` with the capo at 3 and a 3-fret span: no shape exists at all, so the
+    diagram shows nothing. The proptest now requires a fingering only from a 4-fret span
+    up; 20,000 cases pass.
 
 ---
 
