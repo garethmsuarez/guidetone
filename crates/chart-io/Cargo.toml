@@ -9,6 +9,12 @@ authors.workspace = true
 publish.workspace = true
 
 [dependencies]
+guidetone-chart-model.workspace = true
+guidetone-theory-core.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
 
 [lints]
 workspace = true
