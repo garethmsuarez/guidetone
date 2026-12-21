@@ -15,7 +15,7 @@
 pub(crate) mod family;
 mod function;
 pub(crate) mod key;
-mod roman;
+pub(crate) mod roman;
 pub(crate) mod units;
 
 pub use function::Function;

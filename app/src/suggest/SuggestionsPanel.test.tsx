@@ -32,6 +32,7 @@ const SONG: Song = {
 };
 
 const G7: BarRef = { section: "A", ending: null, index: 1 };
+const EMPTY: BarRef = { section: "A", ending: null, index: 3 };
 
 const suggestion = (
   rule: string,
@@ -161,9 +162,39 @@ describe("SuggestionsPanel", () => {
     expect(useDocument.getState().past).toEqual([]);
   });
 
-  it("says when a bar is empty, without asking", () => {
-    render(<Panel bar={{ section: "A", ending: null, index: 3 }} />);
+  it("offers next chords for an empty bar; picking one fills it as one undo step", async () => {
+    onCommand("suggest_next_chords", (args) =>
+      args?.after === "c0000000"
+        ? [
+            { symbol: "Dm7", reason: "to the ii" },
+            { symbol: "A7", reason: "V7/ii, heading for the ii" },
+          ]
+        : [],
+    );
+    const user = userEvent.setup();
+    render(<Panel bar={EMPTY} />);
     expect(screen.getByText("This bar has no chords.")).toBeInTheDocument();
+    const next = await screen.findByRole("group", { name: "Next chord" });
+    expect(next).toHaveTextContent("after Cmaj7");
+    expect(tauri.invoke).not.toHaveBeenCalledWith(
+      "suggest_substitutions",
+      expect.anything(),
+      undefined,
+    );
+
+    await user.click(within(next).getByRole("button", { name: /^A7/ }));
+    const bars = () => useDocument.getState().doc?.song.sections.A?.bars ?? [];
+    expect(bars()[3]?.chords.map((c) => [c.symbol, c.beats])).toEqual([["A7", 4]]);
+    expect(useDocument.getState().past.map((e) => e.label)).toEqual(["Add A7"]);
+    useDocument.getState().undo();
+    expect(bars()[3]?.chords).toEqual([]);
+  });
+
+  it("has no next chords at the start of a section", () => {
+    const empty = { ...SONG, sections: { A: { label: "A", bars: [{ chords: [] }], endings: [] } } };
+    useDocument.getState().open("/lib/e.jchart", empty);
+    render(<Panel bar={{ section: "A", ending: null, index: 0 }} />);
+    expect(screen.getByText(/Write a chord before this bar/)).toBeInTheDocument();
     expect(tauri.invoke).not.toHaveBeenCalled();
   });
 

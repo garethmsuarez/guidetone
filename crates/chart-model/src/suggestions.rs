@@ -4,7 +4,7 @@
 
 use serde::Serialize;
 
-use guidetone_theory_core::{Context, analyze, rule, suggest};
+use guidetone_theory_core::{Context, analyze, next_chords, rule, suggest};
 
 use crate::analysis::{SectionKeys, passages};
 use crate::id::ChordId;
@@ -85,6 +85,36 @@ pub fn song_suggestions(song: &Song, selection: &[ChordId]) -> Vec<SuggestionVie
                         })
                         .collect(),
                 }
+            })
+            .collect();
+    }
+    Vec::new()
+}
+
+/// A chord that could come next, and why.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct NextChordView {
+    pub symbol: String,
+    /// `resolves down a 5th`.
+    pub reason: String,
+}
+
+/// Chords that could follow the chord `after`, from what it does where it is first
+/// played (or in its section, if the form never plays it). Most usual first.
+pub fn song_next_chords(song: &Song, after: &ChordId) -> Vec<NextChordView> {
+    let keys = SectionKeys::of(song);
+    for passage in passages(song, &keys) {
+        let (events, chords, _) = passage.chords();
+        let Some(index) = events.iter().position(|e| &e.id == after) else {
+            continue;
+        };
+        let analysis = analyze(&chords, passage.looped);
+        return next_chords(&chords, &analysis, index)
+            .into_iter()
+            .map(|n| NextChordView {
+                symbol: n.symbol.to_string(),
+                reason: n.reason.to_owned(),
             })
             .collect();
     }
@@ -179,5 +209,21 @@ mod tests {
         let song = song("title: T\nkey: C\nform: A\n\n[A]\n| Cmaj7 |\n\n[X]\n| Dm7 | G7 |\n");
         assert!(titles(&song, &ids(&song, &["G7"])).contains(&"Db7 for G7".to_owned()));
         assert!(song_suggestions(&song, &[ChordId::new("nothere0")]).is_empty());
+    }
+
+    #[test]
+    fn next_chords_follow_from_where_the_chord_is_played() {
+        let song = song(II_V_I);
+        let next = |symbol: &str| -> Vec<String> {
+            song_next_chords(&song, &ids(&song, &[symbol])[0])
+                .into_iter()
+                .map(|n| n.symbol)
+                .collect()
+        };
+        assert_eq!(next("G7")[0], "Cmaj7");
+        assert_eq!(next("Dm7")[..2], ["G7", "Db7"]);
+        let first = &song_next_chords(&song, &ids(&song, &["G7"])[0])[0];
+        assert_eq!(first.reason, "resolves down a 5th");
+        assert!(song_next_chords(&song, &ChordId::new("nothere0")).is_empty());
     }
 }

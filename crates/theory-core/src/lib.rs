@@ -20,7 +20,9 @@ pub use analysis::{
 pub use chord::{ChordParts, ChordSymbol, ParseError, ParseErrorKind};
 pub use interval::Interval;
 pub use pitch::{Letter, NoteName, PitchClass, PitchClassSet};
-pub use suggest::{Context, Edit, Replacement, Rule, Suggestion, rule, rules, suggest};
+pub use suggest::{
+    Context, Edit, NextChord, Replacement, Rule, Suggestion, next_chords, rule, rules, suggest,
+};
 pub use voicing::guitar::{
     Barre, GuitarFingering, GuitarOptions, Role, STANDARD_TUNING, fingering_from_frets,
     guitar_fingerings,

@@ -7,6 +7,7 @@ import {
   addSection,
   appendBar,
   chordBars,
+  chordBefore,
   chordIds,
   deleteBar,
   insertBar,
@@ -274,5 +275,20 @@ describe("applySuggestion", () => {
     });
     expect(ok).toBe(false);
     expect(respelled).toBe(before);
+  });
+});
+
+describe("chordBefore", () => {
+  it("finds the last chord written before a bar, skipping empty bars", () => {
+    const s = song();
+    expect(chordBefore(s, { section: "A", ending: null, index: 1 })?.symbol).toBe("F7");
+    expect(chordBefore(s, A0)).toBeUndefined();
+    // An ending follows its section's bars.
+    expect(chordBefore(s, { section: "A", ending: 0, index: 0 })?.symbol).toBe("Bbmaj7");
+    const gap = produce(s, (d) => {
+      d.sections.A?.bars.push({ chords: [] }, { chords: [] });
+    });
+    expect(chordBefore(gap, { section: "A", ending: null, index: 3 })?.symbol).toBe("Bbmaj7");
+    expect(chordBefore(s, { section: "B", ending: null, index: 0 })).toBeUndefined();
   });
 });

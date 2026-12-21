@@ -16,10 +16,10 @@ folder, and paste the prompts below one phase at a time. Review and commit after
 | 4 Library + commands | ✅ Done (folder picker checked by hand) | `3a8bbc1`, `6e6e374` |
 | 5 Editor + rendering | ✅ Done (store, shell, chart rendering, editing, text mode) | `81392f6`, `8cf1012`, `567e422`, `7a72af1` |
 | 6 Voicings + fingerings | ✅ Done | `598fe81`, `87ad83f`, `fd7dffb`, `406a71d` |
-| 7 Analysis + suggestions | 🟨 In progress (steps 1–3 of 4 done) | `70ddf59`, `8c1ca42`, `e180413`, (this step) |
+| 7 Analysis + suggestions | ✅ Done (4 steps) | `70ddf59`, `8c1ca42`, `e180413`, `865b7ec`, (this step) |
 | 8–9 | ⬜ Not started | n/a |
 
-**Next up:** phase 7 step 4, the roman-numeral overlay and "suggest next chord". Each phase below has a
+**Next up:** phase 8, import and export (`chart-io`). Each phase below has a
 **Status** note listing what's done, what differs from the prompt, and what's missing.
 
 ### Decisions made along the way
@@ -559,14 +559,14 @@ Step 4, diagrams under the chart:
 
 **Done when:** selecting a ii–V–I offers sensible subs and accepting one is undoable.
 
-**Status: 🟨 In progress (steps 1–3 done).**
+**Status: ✅ Done.**
 
 Steps:
 1. Analysis: key estimate, roman numerals and functions, ii–V(–I) units, secondary
    dominants, tritone subs. ✅
 2. Suggestion rule registry with the substitution rules and their tests. ✅
 3. Suggestions panel UI: preview, accept/reject, accepting is one undo step. ✅
-4. Roman-numeral overlay on the chart; "suggest next chord".
+4. Roman-numeral overlay on the chart; "suggest next chord". ✅
 
 Step 1, analysis (`crates/theory-core/src/analysis/`, `chart-model/src/analysis.rs`):
 - **Keys:** `Key::parse` reads `G minor`, `Bb`, `Gm`, `F# min`, `E♭ Major`.
@@ -680,6 +680,37 @@ Step 3, the suggestions panel (`app/src/suggest/`):
   undoable. The chart-model test `a_ii_v_i_offers_subs` and the panel's accept/undo test
   cover it.
 - **Not checked in the running app yet** (no visual check this step).
+
+Step 4, the overlay and next chord:
+- **Analysis overlay** (`chart/useAnalysis.ts`, `ChartSvg`):
+  - An "Analysis" checkbox by the chart, remembered with the chart settings, off by
+    default. Only while it is on, `analyze_song` is asked 200 ms after the last edit.
+  - Each readable chord gets its label (`V7/ii`, `subV7/I`) in small italics under the
+    symbol, coloured by function: dominants orange, predominants and related iis blue,
+    tonics green, the rest grey. The tooltip reads "A7: V7/ii, secondary dominant, in D
+    minor".
+  - Each section's estimated key goes next to its label ("Bridge · F major").
+  - If the command fails, the chart just shows no numerals.
+- **Suggest next chord** (`theory-core/src/suggest/next.rs`, `next_chords`): chords that
+  usually follow, by what the chord does where it stands, most usual first. See the
+  module doc for the list.
+  - A dominant resolves (down a 5th, or a half step for a tritone sub) to the key's own
+    chord there, so `A7` in C goes to `Dm7`. It can also keep the cycle going, or go
+    deceptively to vi (bVI in minor).
+  - A ii goes to its V7 or that V's tritone sub. A tonic moves to ii, vi, IV or VI7; a
+    minor tonic to iiø, iv, bVI or V7b9.
+  - Other major chords go to the minor iv, #iv°7 or V7; a °7 resolves up a half step.
+  - The key's I and ii are added last.
+- `song_next_chords(song, after)` in chart-model reads the chord where it is first
+  played. The command is `suggest_next_chords`.
+- **In the UI:** an empty selected bar shows "Next chord · after Cmaj7" in the
+  suggestions panel. Each idea shows its reason. Clicking one fills the bar with it for
+  the whole bar, as one undo step ("Add A7").
+  - `chordBefore` (`document/edits.ts`) finds the chord to follow: the last chord
+    before the bar, skipping empty bars, through the section's bars for an ending.
+- **Tests:** next-chord rules in theory-core, `song_next_chords`, `chordBefore`, the
+  overlay on and off, and next chord in the panel (fill, undo, start of a section).
+- **Not checked in the running app yet**, steps 3 and 4 alike.
 
 ---
 

@@ -77,6 +77,8 @@ export const commands = {
 	 * bar's). Derived data: nothing changes until the app applies one as an edit.
 	 */
 	suggestSubstitutions: (song: Song_Deserialize, selection: ChordId[], options?: InvokeOptions) => __TAURI_INVOKE<SuggestionView[]>("suggest_substitutions", { song, selection }, options),
+	/** Chords that could follow the chord `after` in the open song, from what it does there. */
+	suggestNextChords: (song: Song_Deserialize, after: ChordId, options?: InvokeOptions) => __TAURI_INVOKE<NextChordView[]>("suggest_next_chords", { song, after }, options),
 };
 
 /** Events */
@@ -513,6 +515,13 @@ export type NewSong_Deserialize = {
 export type NewSong_Serialize = {
 	path: string,
 	song: Song_Serialize,
+};
+
+/**  A chord that could come next, and why. */
+export type NextChordView = {
+	symbol: string,
+	/**  `resolves down a 5th`. */
+	reason: string,
 };
 
 /**  One bar of typed chart text, read with the text format's rules. */
