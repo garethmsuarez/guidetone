@@ -4,8 +4,8 @@
 use std::path::PathBuf;
 
 use guidetone_chart_model::{
-    BarCell, BarChord, ChordDiagram, ChordId, ChordVoicings, Issue, Setlist, Song, TimeSignature,
-    VoicingSettings, format_bar_cell, parse_bar_cell,
+    BarCell, BarChord, ChordDiagram, ChordId, ChordVoicings, Issue, Setlist, Song, SongAnalysis,
+    TimeSignature, VoicingSettings, format_bar_cell, parse_bar_cell,
 };
 use guidetone_library::{Facets, SetlistFile, SongFilters, SongSummary};
 use guidetone_theory_core::{ChordParts, ChordSymbol};
@@ -279,4 +279,11 @@ pub async fn chord_voicings(
 #[tauri::command]
 pub async fn song_diagrams(song: Song, settings: VoicingSettings) -> Vec<ChordDiagram> {
     guidetone_chart_model::song_diagrams(&song, &settings)
+}
+
+/// The harmonic analysis of the open song: a key per section, a roman numeral and
+/// function per chord, and its ii–V(–I) units.
+#[tauri::command]
+pub async fn analyze_song(song: Song) -> SongAnalysis {
+    guidetone_chart_model::song_analysis(&song)
 }

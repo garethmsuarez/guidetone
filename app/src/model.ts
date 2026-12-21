@@ -20,6 +20,13 @@ import type {
   PinnedInfo,
   VoicingPin_Serialize,
   VoicingSettings,
+  ChordLabel_Serialize,
+  FunctionName,
+  Label_Serialize,
+  SectionKey,
+  SongAnalysis_Serialize,
+  UnitKindName,
+  UnitView_Serialize,
   BarChord,
   Bar_Serialize,
   ChordEvent,
@@ -62,6 +69,13 @@ export type Diagram = Diagram_Serialize;
 export type PianoView = PianoView_Serialize;
 export type GuitarView = GuitarView_Serialize;
 export type { BarreView, PinnedInfo, VoicingSettings };
+
+// Harmonic analysis: section keys, roman numerals and functions, ii–V units.
+export type SongAnalysis = SongAnalysis_Serialize;
+export type ChordLabel = ChordLabel_Serialize;
+export type Label = Label_Serialize;
+export type UnitView = UnitView_Serialize;
+export type { FunctionName, SectionKey, UnitKindName };
 
 // Reading what the user types: one bar (`Cm7(3) F7`) and chord symbols.
 export type ParsedChord = ParsedChord_Serialize;

@@ -67,6 +67,11 @@ export const commands = {
 	 * voicing leading from the chord before.
 	 */
 	songDiagrams: (song: Song_Deserialize, settings: VoicingSettings, options?: InvokeOptions) => __TAURI_INVOKE<ChordDiagram_Serialize[]>("song_diagrams", { song, settings }, options),
+	/**
+	 * The harmonic analysis of the open song: a key per section, a roman numeral and
+	 * function per chord, and its ii–V(–I) units.
+	 */
+	analyzeSong: (song: Song_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<SongAnalysis_Serialize>("analyze_song", { song }, options),
 };
 
 /** Events */
@@ -186,6 +191,23 @@ export type ChordEvent = {
  *  so a hand-edited file still opens; validation reports them.
  */
 export type ChordId = string;
+
+/**  One chord of the song and what it does. */
+export type ChordLabel = ChordLabel_Serialize | ChordLabel_Deserialize;
+
+/**  One chord of the song and what it does. */
+export type ChordLabel_Deserialize = {
+	chord_id: ChordId,
+	symbol: string,
+	analysis: Label_Deserialize,
+};
+
+/**  One chord of the song and what it does. */
+export type ChordLabel_Serialize = {
+	chord_id: ChordId,
+	symbol: string,
+	analysis: Label_Serialize,
+};
 
 /**
  *  The parts of a chord symbol, in canonical ASCII spelling (`b`/`#`, `m`, `dim`, `+`,
@@ -330,6 +352,8 @@ export type Facets = {
 	tags: string[],
 };
 
+export type FunctionName = "tonic" | "predominant" | "dominant" | "secondary_dominant" | "tritone_sub" | "backdoor_dominant" | "related_ii" | "tonicized" | "passing_diminished" | "borrowed" | "unknown";
+
 export type GuitarPin = GuitarPin_Serialize | GuitarPin_Deserialize;
 
 export type GuitarPin_Deserialize = {
@@ -395,6 +419,32 @@ export type Issue = {
 	path: string,
 	message: string,
 };
+
+export type Label = Label_Serialize | Label_Deserialize;
+
+export type Label_Deserialize = { kind: "chord"; 
+/**  What the chart shows: `V7/ii`, `subV7/I`, `ii7/IV`, `bVII7`. */
+label: string; 
+/**  The plain numeral in the section's key: `VI7`. */
+roman: string; function: FunctionName; 
+/**  What a secondary dominant, tritone sub or related ii points at: `ii`, `IV`. */
+target?: string | null; 
+/**  The key the chord points into: its ii–V's target, else the section's key. */
+key: string } | 
+/**  The symbol can't be read. */
+{ kind: "error"; message: string };
+
+export type Label_Serialize = { kind: "chord"; 
+/**  What the chart shows: `V7/ii`, `subV7/I`, `ii7/IV`, `bVII7`. */
+label: string; 
+/**  The plain numeral in the section's key: `VI7`. */
+roman: string; function: FunctionName; 
+/**  What a secondary dominant, tritone sub or related ii points at: `ii`, `IV`. */
+target: string | null; 
+/**  The key the chord points into: its ii–V's target, else the section's key. */
+key: string } | 
+/**  The symbol can't be read. */
+{ kind: "error"; message: string };
 
 /**
  *  Sent after files in the library folder changed outside the app and the index caught
@@ -561,6 +611,16 @@ export type SavedSetlist_Serialize = {
 
 export type Section = Section_Serialize | Section_Deserialize;
 
+/**  The key a section is heard in. */
+export type SectionKey = {
+	/**  Section key from the form, e.g. `A`. */
+	section: string,
+	/**  `G minor`, `Bb major`. */
+	key: string,
+	/**  0 (another key fits as well) to 1 (clearly this key). */
+	confidence: number | null,
+};
+
 export type Section_Deserialize = {
 	/**  Display label; may differ from the map key (`"A (head)"`). */
 	label: string,
@@ -630,6 +690,27 @@ export type Setlist_Serialize = {
 export type Severity = "error" | "warning";
 
 export type Song = Song_Serialize | Song_Deserialize;
+
+/**  The answer to [`song_analysis`]. */
+export type SongAnalysis = SongAnalysis_Serialize | SongAnalysis_Deserialize;
+
+/**  The answer to [`song_analysis`]. */
+export type SongAnalysis_Deserialize = {
+	/**  Sections in the order the form first plays them, then any it doesn't play. */
+	sections: SectionKey[],
+	/**  Chords in the order they are first played, then chords that aren't played. */
+	chords: ChordLabel_Deserialize[],
+	units: UnitView_Deserialize[],
+};
+
+/**  The answer to [`song_analysis`]. */
+export type SongAnalysis_Serialize = {
+	/**  Sections in the order the form first plays them, then any it doesn't play. */
+	sections: SectionKey[],
+	/**  Chords in the order they are first played, then chords that aren't played. */
+	chords: ChordLabel_Serialize[],
+	units: UnitView_Serialize[],
+};
 
 /**
  *  Narrows [`Index::list`] beyond the free-text query. Every field that is set must
@@ -744,6 +825,35 @@ export type TextApplied_Deserialize = { status: "ok"; song: Song_Deserialize } |
 export type TextApplied_Serialize = { status: "ok"; song: Song_Serialize } | 
 /**  The text can't be read: `line` counts from 1. */
 { status: "error"; line: number; message: string };
+
+export type UnitKindName = "standard" | "tritone_sub" | "backdoor";
+
+/**  A ii–V, V–I or ii–V–I, by chord id. */
+export type UnitView = UnitView_Serialize | UnitView_Deserialize;
+
+/**  A ii–V, V–I or ii–V–I, by chord id. */
+export type UnitView_Deserialize = {
+	kind: UnitKindName,
+	ii?: ChordId | null,
+	/**  One chord, or several dominants on the same root. */
+	v: ChordId[],
+	/**  `None` when the ii–V goes elsewhere. */
+	i?: ChordId | null,
+	/**  `F minor`. */
+	target: string,
+};
+
+/**  A ii–V, V–I or ii–V–I, by chord id. */
+export type UnitView_Serialize = {
+	kind: UnitKindName,
+	ii: ChordId | null,
+	/**  One chord, or several dominants on the same root. */
+	v: ChordId[],
+	/**  `None` when the ii–V goes elsewhere. */
+	i: ChordId | null,
+	/**  `F minor`. */
+	target: string,
+};
 
 export type VoicingPin = VoicingPin_Serialize | VoicingPin_Deserialize;
 

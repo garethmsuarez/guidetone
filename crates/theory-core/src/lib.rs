@@ -1,7 +1,9 @@
-//! Music theory: chord parsing, pitch sets, voicings, fingerings, substitutions.
+//! Music theory: chord parsing, pitch sets, harmonic analysis, voicings, fingerings,
+//! substitutions.
 //!
 //! Pure Rust with no Tauri dependency; must compile to `wasm32-unknown-unknown`.
 
+pub mod analysis;
 pub mod chord;
 pub mod interval;
 pub mod pitch;
@@ -10,6 +12,10 @@ pub mod voicing;
 #[cfg(test)]
 mod test_support;
 
+pub use analysis::{
+    Analysis, AnalysisChord, ChordAnalysis, Function, IiVUnit, Key, KeyEstimate, KeyParseError,
+    Mode, RomanNumeral, UnitKind, analyze, estimate_key,
+};
 pub use chord::{ChordParts, ChordSymbol, ParseError, ParseErrorKind};
 pub use interval::Interval;
 pub use pitch::{Letter, NoteName, PitchClass, PitchClassSet};

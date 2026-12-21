@@ -10,6 +10,7 @@
 //! Pure Rust with no Tauri dependency and no randomness; must compile to
 //! `wasm32-unknown-unknown`. Callers create song UUIDs and chord ids.
 
+mod analysis;
 mod form;
 mod id;
 mod json;
@@ -22,6 +23,10 @@ mod time_signature;
 mod validate;
 mod voicings;
 
+pub use analysis::{
+    ChordLabel, FunctionName, Label, SectionKey, SongAnalysis, UnitKindName, UnitView,
+    song_analysis,
+};
 pub use form::PlayedBar;
 pub use id::ChordId;
 pub use json::LoadError;
