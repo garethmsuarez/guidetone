@@ -267,4 +267,3 @@ fn not_ireal() {
     assert_eq!(import.songs, []);
     assert_eq!(import.failed[0].message, "no chart found");
 }
-

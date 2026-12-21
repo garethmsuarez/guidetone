@@ -30,7 +30,7 @@ tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
 
 guidetone-theory-core = { workspace = true, features = ["specta"] }
 guidetone-chart-model = { workspace = true, features = ["specta"] }
-guidetone-chart-io.workspace = true
+guidetone-chart-io = { workspace = true, features = ["specta"] }
 guidetone-library = { workspace = true, features = ["specta"] }
 tauri-plugin-dialog = "2"
 uuid = { version = "1", features = ["v4"] }

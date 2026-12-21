@@ -1,8 +1,10 @@
 //! Tauri commands: thin wrappers that call the library crate and map errors. No
 //! business logic lives here.
 
+use std::fs;
 use std::path::PathBuf;
 
+use guidetone_chart_io::Import;
 use guidetone_chart_model::{
     BarCell, BarChord, ChordDiagram, ChordId, ChordVoicings, Issue, NextChordView, Setlist, Song,
     SongAnalysis, SuggestionView, TimeSignature, VoicingSettings, format_bar_cell, parse_bar_cell,
@@ -299,4 +301,86 @@ pub async fn suggest_substitutions(song: Song, selection: Vec<ChordId>) -> Vec<S
 #[tauri::command]
 pub async fn suggest_next_chords(song: Song, after: ChordId) -> Vec<NextChordView> {
     guidetone_chart_model::song_next_chords(&song, &after)
+}
+
+/// A file picked for import: its name and text.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct ImportSource {
+    pub name: String,
+    pub text: String,
+}
+
+/// Bigger files than this aren't read (iReal's whole jazz playlist is a few MB).
+const MAX_IMPORT_BYTES: u64 = 64 * 1024 * 1024;
+
+/// Asks the user for a file to import (an iReal Pro playlist page or a saved link) and
+/// reads it. `null` if they cancel.
+#[tauri::command]
+pub async fn read_import_file(app: AppHandle) -> Result<Option<ImportSource>, CommandError> {
+    let dialog = app
+        .dialog()
+        .file()
+        .set_title("Import songs")
+        .add_filter("iReal Pro playlist or link", &["html", "htm", "txt"]);
+    let picked = tauri::async_runtime::spawn_blocking(move || dialog.blocking_pick_file())
+        .await
+        .map_err(CommandError::failed)?;
+    let Some(picked) = picked else {
+        return Ok(None);
+    };
+    let path = picked.into_path().map_err(CommandError::failed)?;
+    let size = fs::metadata(&path).map_err(CommandError::failed)?.len();
+    if size > MAX_IMPORT_BYTES {
+        return Err(CommandError::failed(format!(
+            "{} is too big to import ({} MB)",
+            path.display(),
+            size / (1024 * 1024)
+        )));
+    }
+    let bytes = fs::read(&path).map_err(CommandError::failed)?;
+    Ok(Some(ImportSource {
+        name: path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+        text: String::from_utf8_lossy(&bytes).into_owned(),
+    }))
+}
+
+/// Reads songs from `text` (a pasted link or a file's text) without saving them: each
+/// song with its report, songs that couldn't be read, and the playlist name.
+#[tauri::command]
+pub async fn preview_import(text: String) -> Result<Import, CommandError> {
+    guidetone_library::read_import(&text).map_err(CommandError::failed)
+}
+
+/// One song saved by [`import_songs`], or why it wasn't.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct ImportedFile {
+    pub title: String,
+    pub path: Option<PathBuf>,
+    pub error: Option<String>,
+}
+
+/// Saves imported songs as new files, in the library folder or its subfolder `folder`.
+/// A song that fails doesn't stop the rest.
+#[tauri::command]
+pub fn import_songs(
+    state: State<'_, AppState>,
+    songs: Vec<Song>,
+    folder: Option<String>,
+) -> Result<Vec<ImportedFile>, CommandError> {
+    state.with_library(|l| {
+        Ok(songs
+            .iter()
+            .map(|song| {
+                let saved = l.add_song(song, folder.as_deref());
+                ImportedFile {
+                    title: song.meta.title.clone(),
+                    error: saved.as_ref().err().map(ToString::to_string),
+                    path: saved.ok(),
+                }
+            })
+            .collect())
+    })
 }

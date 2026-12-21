@@ -79,6 +79,21 @@ export const commands = {
 	suggestSubstitutions: (song: Song_Deserialize, selection: ChordId[], options?: InvokeOptions) => __TAURI_INVOKE<SuggestionView[]>("suggest_substitutions", { song, selection }, options),
 	/** Chords that could follow the chord `after` in the open song, from what it does there. */
 	suggestNextChords: (song: Song_Deserialize, after: ChordId, options?: InvokeOptions) => __TAURI_INVOKE<NextChordView[]>("suggest_next_chords", { song, after }, options),
+	/**
+	 * Asks the user for a file to import (an iReal Pro playlist page or a saved link) and
+	 * reads it. `null` if they cancel.
+	 */
+	readImportFile: (options?: InvokeOptions) => typedError<ImportSource | null, CommandError>(__TAURI_INVOKE("read_import_file", undefined, options)),
+	/**
+	 * Reads songs from `text` (a pasted link or a file's text) without saving them: each
+	 * song with its report, songs that couldn't be read, and the playlist name.
+	 */
+	previewImport: (text: string, options?: InvokeOptions) => typedError<Import_Serialize, CommandError>(__TAURI_INVOKE("preview_import", { text }, options)),
+	/**
+	 * Saves imported songs as new files, in the library folder or its subfolder `folder`.
+	 * A song that fails doesn't stop the rest.
+	 */
+	importSongs: (songs: Song_Deserialize[], folder: string | null, options?: InvokeOptions) => typedError<ImportedFile_Serialize[], CommandError>(__TAURI_INVOKE("import_songs", { songs, folder }, options)),
 };
 
 /** Events */
@@ -136,6 +151,25 @@ export type BarCell =
 export type BarChord = {
 	symbol: string,
 	beats: number,
+};
+
+/**  A bar of the imported song, as the app's `BarRef` names it. */
+export type BarPlace = BarPlace_Serialize | BarPlace_Deserialize;
+
+/**  A bar of the imported song, as the app's `BarRef` names it. */
+export type BarPlace_Deserialize = {
+	section: string,
+	/**  Index into the section's endings, or `None` for its own bars. */
+	ending?: number | null,
+	index: number,
+};
+
+/**  A bar of the imported song, as the app's `BarRef` names it. */
+export type BarPlace_Serialize = {
+	section: string,
+	/**  Index into the section's endings, or `None` for its own bars. */
+	ending: number | null,
+	index: number,
 };
 
 export type Bar_Deserialize = {
@@ -367,6 +401,13 @@ export type Facets = {
 	tags: string[],
 };
 
+/**  A song that couldn't be read. */
+export type FailedSong = {
+	/**  Its title, if that much could be read. */
+	title: string,
+	message: string,
+};
+
 export type FunctionName = "tonic" | "predominant" | "dominant" | "secondary_dominant" | "tritone_sub" | "backdoor_dominant" | "related_ii" | "tonicized" | "passing_diminished" | "borrowed" | "unknown";
 
 export type GuitarPin = GuitarPin_Serialize | GuitarPin_Deserialize;
@@ -426,6 +467,69 @@ export type GuitarView_Serialize = {
 	names: string[],
 	/**  Lowest fretted fret (1 for open shapes): where the chord box starts. */
 	position: number,
+};
+
+/**  What an import found. */
+export type Import = Import_Serialize | Import_Deserialize;
+
+/**  A file picked for import: its name and text. */
+export type ImportSource = {
+	name: string,
+	text: string,
+};
+
+/**  What an import found. */
+export type Import_Deserialize = {
+	/**  The playlist or book name, if the input had one. */
+	collection?: string | null,
+	/**  Songs read, each with its report, in input order. */
+	songs: ImportedSong_Deserialize[],
+	/**  Songs that couldn't be read at all. */
+	failed: FailedSong[],
+};
+
+/**  What an import found. */
+export type Import_Serialize = {
+	/**  The playlist or book name, if the input had one. */
+	collection: string | null,
+	/**  Songs read, each with its report, in input order. */
+	songs: ImportedSong_Serialize[],
+	/**  Songs that couldn't be read at all. */
+	failed: FailedSong[],
+};
+
+/**  One song saved by [`import_songs`], or why it wasn't. */
+export type ImportedFile = ImportedFile_Serialize | ImportedFile_Deserialize;
+
+/**  One song saved by [`import_songs`], or why it wasn't. */
+export type ImportedFile_Deserialize = {
+	title: string,
+	path?: string | null,
+	error?: string | null,
+};
+
+/**  One song saved by [`import_songs`], or why it wasn't. */
+export type ImportedFile_Serialize = {
+	title: string,
+	path: string | null,
+	error: string | null,
+};
+
+/**  A song read, and what didn't come across. */
+export type ImportedSong = ImportedSong_Serialize | ImportedSong_Deserialize;
+
+/**  A song read, and what didn't come across. */
+export type ImportedSong_Deserialize = {
+	song: Song_Deserialize,
+	/**  Chords that don't parse, and anything left out. Empty when it all came across. */
+	notes: Note_Deserialize[],
+};
+
+/**  A song read, and what didn't come across. */
+export type ImportedSong_Serialize = {
+	song: Song_Serialize,
+	/**  Chords that don't parse, and anything left out. Empty when it all came across. */
+	notes: Note_Serialize[],
 };
 
 /**  One problem, located by a JSON-style path such as `sections.A.bars[2].chords[0]`. */
@@ -522,6 +626,23 @@ export type NextChordView = {
 	symbol: string,
 	/**  `resolves down a 5th`. */
 	reason: string,
+};
+
+/**  One thing to tell the user about an imported song. */
+export type Note = Note_Serialize | Note_Deserialize;
+
+/**  One thing to tell the user about an imported song. */
+export type Note_Deserialize = {
+	/**  The bar it is about, once the song has its sections; `None` for the whole song. */
+	bar?: BarPlace_Deserialize | null,
+	message: string,
+};
+
+/**  One thing to tell the user about an imported song. */
+export type Note_Serialize = {
+	/**  The bar it is about, once the song has its sections; `None` for the whole song. */
+	bar: BarPlace_Serialize | null,
+	message: string,
 };
 
 /**  One bar of typed chart text, read with the text format's rules. */

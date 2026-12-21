@@ -1194,6 +1194,8 @@ dependencies = [
  "guidetone-chart-model",
  "guidetone-theory-core",
  "proptest",
+ "serde",
+ "specta",
  "thiserror 2.0.21",
 ]
 
@@ -1213,6 +1215,7 @@ dependencies = [
 name = "guidetone-library"
 version = "0.1.0"
 dependencies = [
+ "guidetone-chart-io",
  "guidetone-chart-model",
  "notify-debouncer-mini",
  "rusqlite",

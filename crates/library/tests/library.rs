@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use guidetone_chart_model::{Setlist, SetlistEntry, Song};
 use guidetone_library::{
-    AppConfig, Change, Library, LibraryError, SongFilters, SongSummary, watch,
+    AppConfig, Change, Library, LibraryError, SongFilters, SongSummary, read_import, watch,
 };
 
 fn fixtures_dir() -> PathBuf {
@@ -141,6 +141,35 @@ fn new_songs_get_unique_files_and_are_indexed() {
     );
     assert_eq!(s.library.search("blue note").unwrap().len(), 2);
     assert_eq!(s.library.search("untitled").unwrap().len(), 1);
+}
+
+#[test]
+fn an_imported_playlist_goes_into_its_own_folder() {
+    let mut s = setup();
+    let html = fs::read_to_string(fixtures_dir().join("ireal/fixtures.html")).unwrap();
+    let import = read_import(&html).unwrap();
+    let folder = import.collection.as_deref();
+    assert_eq!(folder, Some("Guidetone Fixtures"));
+    let paths: Vec<PathBuf> = import
+        .songs
+        .iter()
+        .map(|i| s.library.add_song(&i.song, folder).unwrap())
+        .collect();
+    let dir = s.songs.path().join("guidetone-fixtures");
+    assert_eq!(paths[0], dir.join("autumn-leaves.jchart"));
+    assert!(paths.iter().all(|p| p.starts_with(&dir)));
+    // Indexed alongside the copies already in the library, and found again on refresh.
+    assert_eq!(s.library.search("autumn leaves").unwrap().len(), 2);
+    s.library.refresh().unwrap();
+    assert_eq!(s.library.search("autumn leaves").unwrap().len(), 2);
+    assert_eq!(
+        s.library.load(&paths[4]).unwrap(),
+        import.songs[4].song,
+        "saved as imported"
+    );
+    // Importing again doesn't overwrite.
+    let again = s.library.add_song(&import.songs[0].song, folder).unwrap();
+    assert_eq!(again, dir.join("autumn-leaves-2.jchart"));
 }
 
 #[test]

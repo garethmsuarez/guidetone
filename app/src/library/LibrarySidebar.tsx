@@ -7,6 +7,7 @@ import {
   type SongFilters,
   type SongSummary,
 } from "../model";
+import { ImportDialog } from "./ImportDialog";
 import { fileName } from "./paths";
 import { useLibraryRevision } from "./useLibraryRevision";
 
@@ -44,6 +45,9 @@ export function LibrarySidebar({
   const [setlists, setSetlists] = useState<SetlistFile[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+  // Bumped after an import, so the lists re-query at once.
+  const [imported, setImported] = useState(0);
   const revision = useLibraryRevision();
 
   useEffect(() => {
@@ -66,7 +70,7 @@ export function LibrarySidebar({
     return () => {
       stale = true;
     };
-  }, [root, query, key, tag, revision, refreshKey]);
+  }, [root, query, key, tag, revision, refreshKey, imported]);
 
   // Setlists, and every song (unfiltered) to resolve their entries.
   useEffect(() => {
@@ -83,7 +87,7 @@ export function LibrarySidebar({
     return () => {
       stale = true;
     };
-  }, [root, revision, refreshKey]);
+  }, [root, revision, refreshKey, imported]);
 
   const create = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -103,14 +107,24 @@ export function LibrarySidebar({
       </div>
 
       {newTitle === null ? (
-        <button
-          type="button"
-          onClick={() => {
-            setNewTitle("");
-          }}
-        >
-          New song
-        </button>
+        <div className="library-actions">
+          <button
+            type="button"
+            onClick={() => {
+              setNewTitle("");
+            }}
+          >
+            New song
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setImporting(true);
+            }}
+          >
+            Import…
+          </button>
+        </div>
       ) : (
         <form className="new-song" onSubmit={create}>
           <input
@@ -224,6 +238,17 @@ export function LibrarySidebar({
             </details>
           ))}
         </section>
+      )}
+      {importing && (
+        <ImportDialog
+          existingTitles={new Set(allSongs.map((s) => s.title.toLowerCase()))}
+          onClose={() => {
+            setImporting(false);
+          }}
+          onImported={() => {
+            setImported((n) => n + 1);
+          }}
+        />
       )}
     </aside>
   );

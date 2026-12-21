@@ -11,6 +11,7 @@
 
 mod atomic;
 mod config;
+mod import;
 mod index;
 mod library;
 mod scan;
@@ -19,6 +20,7 @@ mod watch;
 
 pub use atomic::write_atomic;
 pub use config::{AppConfig, CONFIG_FILE_NAME, ConfigError};
+pub use import::{RandomIds, read_import};
 pub use index::{Facets, Index, IndexError, RefreshReport, SongFilters, SongSummary};
 pub use library::{Library, LibraryError, SetlistFile};
 pub use scan::{SETLIST_EXTENSION, SONG_EXTENSION, Scan, is_setlist_file, is_song_file, scan};
