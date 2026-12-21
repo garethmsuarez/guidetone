@@ -18,6 +18,7 @@ mod migrate;
 mod pin;
 mod setlist;
 mod song;
+mod suggestions;
 mod text;
 mod time_signature;
 mod validate;
@@ -33,6 +34,7 @@ pub use json::LoadError;
 pub use pin::{GuitarPin, PianoPin, VoicingPin};
 pub use setlist::{CURRENT_SETLIST_SCHEMA_VERSION, Setlist, SetlistEntry};
 pub use song::{Bar, ChordEvent, Ending, Extra, Meta, Section, Song};
+pub use suggestions::{EditView, SuggestionView, song_suggestions};
 pub use text::{
     BARS_PER_LINE, BarCell, BarChord, ChartParseError, ChartParseErrorKind, ChartPrintError,
     format_bar_cell, is_section_key, parse_bar_cell,

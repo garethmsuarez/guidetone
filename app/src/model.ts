@@ -27,6 +27,8 @@ import type {
   SongAnalysis_Serialize,
   UnitKindName,
   UnitView_Serialize,
+  SuggestionView,
+  EditView,
   BarChord,
   Bar_Serialize,
   ChordEvent,
@@ -76,6 +78,9 @@ export type ChordLabel = ChordLabel_Serialize;
 export type Label = Label_Serialize;
 export type UnitView = UnitView_Serialize;
 export type { FunctionName, SectionKey, UnitKindName };
+
+// Reharmonization suggestions for a selection; accepting one is an app edit.
+export type { EditView, SuggestionView };
 
 // Reading what the user types: one bar (`Cm7(3) F7`) and chord symbols.
 export type ParsedChord = ParsedChord_Serialize;

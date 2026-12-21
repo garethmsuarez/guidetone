@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use guidetone_chart_model::{
     BarCell, BarChord, ChordDiagram, ChordId, ChordVoicings, Issue, Setlist, Song, SongAnalysis,
-    TimeSignature, VoicingSettings, format_bar_cell, parse_bar_cell,
+    SuggestionView, TimeSignature, VoicingSettings, format_bar_cell, parse_bar_cell,
 };
 use guidetone_library::{Facets, SetlistFile, SongFilters, SongSummary};
 use guidetone_theory_core::{ChordParts, ChordSymbol};
@@ -286,4 +286,11 @@ pub async fn song_diagrams(song: Song, settings: VoicingSettings) -> Vec<ChordDi
 #[tauri::command]
 pub async fn analyze_song(song: Song) -> SongAnalysis {
     guidetone_chart_model::song_analysis(&song)
+}
+
+/// Reharmonization suggestions for the selected chords of the open song (usually one
+/// bar's). Derived data: nothing changes until the app applies one as an edit.
+#[tauri::command]
+pub async fn suggest_substitutions(song: Song, selection: Vec<ChordId>) -> Vec<SuggestionView> {
+    guidetone_chart_model::song_suggestions(&song, &selection)
 }

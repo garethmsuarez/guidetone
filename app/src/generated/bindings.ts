@@ -72,6 +72,11 @@ export const commands = {
 	 * function per chord, and its ii–V(–I) units.
 	 */
 	analyzeSong: (song: Song_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<SongAnalysis_Serialize>("analyze_song", { song }, options),
+	/**
+	 * Reharmonization suggestions for the selected chords of the open song (usually one
+	 * bar's). Derived data: nothing changes until the app applies one as an edit.
+	 */
+	suggestSubstitutions: (song: Song_Deserialize, selection: ChordId[], options?: InvokeOptions) => __TAURI_INVOKE<SuggestionView[]>("suggest_substitutions", { song, selection }, options),
 };
 
 /** Events */
@@ -331,6 +336,14 @@ problems: string[] } | { kind: "guitar"; view: GuitarView_Serialize; pinned: boo
 { kind: "none" } | 
 /**  The symbol can't be read. */
 { kind: "error"; message: string };
+
+/**  Replace the chord `chord_id` with `chords`, whose beats add up to its own. */
+export type EditView = {
+	chord_id: ChordId,
+	/**  The symbol being replaced, as written. */
+	before: string,
+	chords: BarChord[],
+};
 
 export type Ending = Ending_Serialize | Ending_Deserialize;
 
@@ -811,6 +824,20 @@ export type Song_Serialize = {
 	 *  chords can change without losing them. See [`VoicingPin`].
 	 */
 	voicing_overrides: { [key in ChordId]: VoicingPin_Serialize },
+};
+
+/**  One suggestion, ready to preview and apply. */
+export type SuggestionView = {
+	/**  Rule id: `tritone_sub`. */
+	rule: string,
+	/**  `Tritone substitution`. */
+	rule_name: string,
+	description: string,
+	/**  For players who want something bolder (Coltrane changes). */
+	advanced: boolean,
+	/**  `Db7 for G7`. */
+	title: string,
+	edits: EditView[],
 };
 
 /**  Edited text applied to a song. */

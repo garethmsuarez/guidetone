@@ -12,11 +12,11 @@
 //!
 //! [`estimate_key`] picks a key for a passage; [`analyze`] labels chords in their keys.
 
-mod family;
+pub(crate) mod family;
 mod function;
-mod key;
+pub(crate) mod key;
 mod roman;
-mod units;
+pub(crate) mod units;
 
 pub use function::Function;
 pub use key::{Key, KeyEstimate, KeyParseError, Mode, estimate_key};
