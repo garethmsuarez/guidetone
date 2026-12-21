@@ -4,14 +4,14 @@
 use std::fs;
 use std::path::PathBuf;
 
-use guidetone_chart_io::{Export, Exporter, IReal, Import};
+use guidetone_chart_io::{ChordPro, Export, Exporter, IReal, Import};
 use guidetone_chart_model::{
     BarCell, BarChord, ChordDiagram, ChordId, ChordVoicings, Issue, NextChordView, Setlist, Song,
     SongAnalysis, SuggestionView, TimeSignature, VoicingSettings, format_bar_cell, parse_bar_cell,
 };
 use guidetone_library::{Facets, SetlistFile, SongFilters, SongSummary};
 use guidetone_theory_core::{ChordParts, ChordSymbol};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
@@ -313,15 +313,16 @@ pub struct ImportSource {
 /// Bigger files than this aren't read (iReal's whole jazz playlist is a few MB).
 const MAX_IMPORT_BYTES: u64 = 64 * 1024 * 1024;
 
-/// Asks the user for a file to import (an iReal Pro playlist page or a saved link) and
-/// reads it. `null` if they cancel.
+/// Asks the user for a file to import (an iReal Pro playlist page or saved link, or a
+/// ChordPro file) and reads it. `null` if they cancel.
 #[tauri::command]
 pub async fn read_import_file(app: AppHandle) -> Result<Option<ImportSource>, CommandError> {
-    let dialog = app
-        .dialog()
-        .file()
-        .set_title("Import songs")
-        .add_filter("iReal Pro playlist or link", &["html", "htm", "txt"]);
+    let dialog = app.dialog().file().set_title("Import songs").add_filter(
+        "iReal Pro or ChordPro",
+        &[
+            "html", "htm", "txt", "cho", "chordpro", "chopro", "crd", "pro",
+        ],
+    );
     let picked = tauri::async_runtime::spawn_blocking(move || dialog.blocking_pick_file())
         .await
         .map_err(CommandError::failed)?;
@@ -385,8 +386,74 @@ pub fn import_songs(
     })
 }
 
-/// The song as an iReal Pro `irealb://` link, with notes on anything iReal can't hold.
+/// A format songs can be exported to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum ExportFormat {
+    /// An `irealb://` link (saved as an HTML page holding it).
+    Ireal,
+    /// ChordPro text with chord grids (saved as `.cho`).
+    Chordpro,
+}
+
+fn export_with(song: &Song, format: ExportFormat) -> Export {
+    match format {
+        ExportFormat::Ireal => IReal.export(song),
+        ExportFormat::Chordpro => ChordPro.export(song),
+    }
+}
+
+/// The song in `format`, with notes on anything the format can't hold.
 #[tauri::command]
-pub fn export_ireal(song: Song) -> Export {
-    IReal.export(&song)
+pub fn export_song(song: Song, format: ExportFormat) -> Export {
+    export_with(&song, format)
+}
+
+/// Asks where to save the song in `format`, and writes it there. `null` if the user
+/// cancels.
+#[tauri::command]
+pub async fn save_export(
+    app: AppHandle,
+    song: Song,
+    format: ExportFormat,
+) -> Result<Option<PathBuf>, CommandError> {
+    let export = export_with(&song, format);
+    let title = if song.meta.title.trim().is_empty() {
+        "Untitled".to_owned()
+    } else {
+        song.meta.title.trim().to_owned()
+    };
+    let (contents, extension, kind) = match format {
+        ExportFormat::Ireal => (
+            guidetone_chart_io::ireal::html_page(&title, &[(export.text, title.clone())]),
+            "html",
+            "iReal Pro page",
+        ),
+        ExportFormat::Chordpro => (export.text, "cho", "ChordPro"),
+    };
+    let file_name: String = title
+        .chars()
+        .map(|c| {
+            if matches!(c, '/' | '\\' | ':') {
+                '-'
+            } else {
+                c
+            }
+        })
+        .collect();
+    let dialog = app
+        .dialog()
+        .file()
+        .set_title("Export song")
+        .set_file_name(format!("{file_name}.{extension}"))
+        .add_filter(kind, &[extension]);
+    let picked = tauri::async_runtime::spawn_blocking(move || dialog.blocking_save_file())
+        .await
+        .map_err(CommandError::failed)?;
+    let Some(picked) = picked else {
+        return Ok(None);
+    };
+    let path = picked.into_path().map_err(CommandError::failed)?;
+    guidetone_library::write_atomic(&path, contents.as_bytes()).map_err(CommandError::failed)?;
+    Ok(Some(path))
 }

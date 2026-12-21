@@ -80,8 +80,8 @@ export const commands = {
 	/** Chords that could follow the chord `after` in the open song, from what it does there. */
 	suggestNextChords: (song: Song_Deserialize, after: ChordId, options?: InvokeOptions) => __TAURI_INVOKE<NextChordView[]>("suggest_next_chords", { song, after }, options),
 	/**
-	 * Asks the user for a file to import (an iReal Pro playlist page or a saved link) and
-	 * reads it. `null` if they cancel.
+	 * Asks the user for a file to import (an iReal Pro playlist page or saved link, or a
+	 * ChordPro file) and reads it. `null` if they cancel.
 	 */
 	readImportFile: (options?: InvokeOptions) => typedError<ImportSource | null, CommandError>(__TAURI_INVOKE("read_import_file", undefined, options)),
 	/**
@@ -94,8 +94,13 @@ export const commands = {
 	 * A song that fails doesn't stop the rest.
 	 */
 	importSongs: (songs: Song_Deserialize[], folder: string | null, options?: InvokeOptions) => typedError<ImportedFile_Serialize[], CommandError>(__TAURI_INVOKE("import_songs", { songs, folder }, options)),
-	/** The song as an iReal Pro `irealb://` link, with notes on anything iReal can't hold. */
-	exportIreal: (song: Song_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<Export_Serialize>("export_ireal", { song }, options),
+	/** The song in `format`, with notes on anything the format can't hold. */
+	exportSong: (song: Song_Deserialize, format: ExportFormat, options?: InvokeOptions) => __TAURI_INVOKE<Export_Serialize>("export_song", { song, format }, options),
+	/**
+	 * Asks where to save the song in `format`, and writes it there. `null` if the user
+	 * cancels.
+	 */
+	saveExport: (song: Song_Deserialize, format: ExportFormat, options?: InvokeOptions) => typedError<string | null, CommandError>(__TAURI_INVOKE("save_export", { song, format }, options)),
 };
 
 /** Events */
@@ -395,6 +400,13 @@ export type Ending_Serialize = {
 
 /**  An exported song: its text, and anything the format couldn't carry. */
 export type Export = Export_Serialize | Export_Deserialize;
+
+/**  A format songs can be exported to. */
+export type ExportFormat = 
+/**  An `irealb://` link (saved as an HTML page holding it). */
+"ireal" | 
+/**  ChordPro text with chord grids (saved as `.cho`). */
+"chordpro";
 
 /**  An exported song: its text, and anything the format couldn't carry. */
 export type Export_Deserialize = {

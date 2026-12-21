@@ -50,7 +50,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::read_import_file,
             commands::preview_import,
             commands::import_songs,
-            commands::export_ireal,
+            commands::export_song,
+            commands::save_export,
         ])
         .events(collect_events![LibraryChanged])
 }

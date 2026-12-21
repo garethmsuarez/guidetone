@@ -1,0 +1,13 @@
+# Tuesday Blues (../tuesday-blues.chart) as a lyric sheet with bar lines. The words are
+# made up for these tests.
+{title: Tuesday Blues}
+{key: F}
+{tempo: 132}
+{meta: style Medium Swing}
+{meta: tag blues}
+
+{start_of_verse}
+| [F7]Woke up on a Tuesday | [Bb7]coffee gone cold | [F7]rain on the window | [Cm7]nothing to [F7]hold |
+| [Bb7]Called up my baby | [Bdim7]line was engaged | [F7]walked to the corner | [D7b9]turned the page |
+| [Gm7]Tuesday, oh | [C7]Tuesday | [F7]blues all the [D7]day | [Gm7]all day [C7]long |
+{end_of_verse}

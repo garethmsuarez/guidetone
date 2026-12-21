@@ -60,6 +60,7 @@ import type {
   Import_Serialize,
   Note_Serialize,
   Export_Serialize,
+  ExportFormat,
 } from "./generated/bindings";
 
 // The song document.
@@ -117,6 +118,7 @@ export type { FailedSong, ImportSource };
 
 // Exporting to other apps: the text, and what the format couldn't hold.
 export type Export = Export_Serialize;
+export type { ExportFormat };
 
 /** A sentence for the user describing a failed command. */
 export function errorMessage(error: CommandError): string {

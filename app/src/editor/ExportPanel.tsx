@@ -1,29 +1,43 @@
-// Exporting the open song (as it stands, unsaved edits included) as an iReal Pro link,
-// to copy and send to a phone or paste into iReal Pro, with notes on what iReal can't
+// Exporting the open song (as it stands, unsaved edits included) as an iReal Pro link
+// or ChordPro text: copy it or save it as a file, with notes on what the format can't
 // hold.
 import { useEffect, useState } from "react";
 import { describeBar } from "../barRef";
 import { commands } from "../generated/bindings";
-import type { Export, Song } from "../model";
+import { errorMessage, type Export, type ExportFormat, type Song } from "../model";
 
 interface Props {
   song: Song;
   onClose: () => void;
 }
 
-type Copy = "idle" | "copied" | "failed";
+const FORMATS: { format: ExportFormat; name: string; hint: string }[] = [
+  {
+    format: "ireal",
+    name: "iReal Pro",
+    hint: "Open the link (or the saved page) on a device with iReal Pro to add the song.",
+  },
+  {
+    format: "chordpro",
+    name: "ChordPro",
+    hint: "Chord grids, for ChordPro apps and songbook tools.",
+  },
+];
+
+type Status = { kind: "idle" } | { kind: "done"; message: string };
 
 export function ExportPanel({ song, onClose }: Props) {
-  const [exported, setExported] = useState<Export | null>(null);
+  const [format, setFormat] = useState<ExportFormat>("ireal");
+  const [exported, setExported] = useState<{ format: ExportFormat; result: Export } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const [copy, setCopy] = useState<Copy>("idle");
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
 
   useEffect(() => {
     let stale = false;
     commands
-      .exportIreal(song)
+      .exportSong(song, format)
       .then((result) => {
-        if (!stale) setExported(result);
+        if (!stale) setExported({ format, result });
       })
       .catch((err: unknown) => {
         if (!stale) setFailed(String(err));
@@ -31,31 +45,59 @@ export function ExportPanel({ song, onClose }: Props) {
     return () => {
       stale = true;
     };
-  }, [song]);
+  }, [song, format]);
 
-  const copyLink = (text: string) => {
+  const current = exported?.format === format ? exported.result : null;
+  const info = FORMATS.find((f) => f.format === format) ?? FORMATS[0];
+
+  const copy = (text: string) => {
     navigator.clipboard.writeText(text).then(
       () => {
-        setCopy("copied");
+        setStatus({ kind: "done", message: "Copied." });
       },
       () => {
-        setCopy("failed");
+        setStatus({ kind: "done", message: "Couldn’t copy: select the text and copy it." });
       },
     );
   };
 
+  const save = async () => {
+    const result = await commands.saveExport(song, format);
+    if (result.status === "error") {
+      setStatus({ kind: "done", message: errorMessage(result.error) });
+    } else if (result.data) {
+      setStatus({ kind: "done", message: `Saved ${result.data}.` });
+    }
+  };
+
   return (
     <section className="export-panel" aria-label="Export">
-      <h3>Export to iReal Pro</h3>
+      <h3>Export</h3>
+      <label className="export-format">
+        Format
+        <select
+          value={format}
+          onChange={(e) => {
+            setFormat(e.target.value === "chordpro" ? "chordpro" : "ireal");
+            setStatus({ kind: "idle" });
+          }}
+        >
+          {FORMATS.map((f) => (
+            <option key={f.format} value={f.format}>
+              {f.name}
+            </option>
+          ))}
+        </select>
+      </label>
       {failed && <p role="alert">{failed}</p>}
-      {!exported && !failed && <p className="hint">Writing the link…</p>}
-      {exported && (
+      {!current && !failed && <p className="hint">Writing…</p>}
+      {current && (
         <>
           <textarea
-            aria-label="iReal Pro link"
+            aria-label={format === "ireal" ? "iReal Pro link" : "ChordPro text"}
             readOnly
-            rows={4}
-            value={exported.text}
+            rows={format === "ireal" ? 4 : 12}
+            value={current.text}
             onFocus={(e) => {
               e.target.select();
             }}
@@ -64,20 +106,20 @@ export function ExportPanel({ song, onClose }: Props) {
             <button
               type="button"
               onClick={() => {
-                copyLink(exported.text);
+                copy(current.text);
               }}
             >
-              Copy link
+              {format === "ireal" ? "Copy link" : "Copy text"}
             </button>
-            {copy === "copied" && <span role="status">Copied.</span>}
-            {copy === "failed" && (
-              <span role="status">Couldn’t copy: select the link and copy it.</span>
-            )}
+            <button type="button" onClick={() => void save()}>
+              Save…
+            </button>
+            {status.kind === "done" && <span role="status">{status.message}</span>}
           </div>
-          <p className="hint">Open the link on a device with iReal Pro to add the song.</p>
-          {exported.notes.length > 0 && (
+          {info && <p className="hint">{info.hint}</p>}
+          {current.notes.length > 0 && (
             <ul className="export-notes" aria-label="Not exported exactly">
-              {exported.notes.map((n, i) => (
+              {current.notes.map((n, i) => (
                 <li key={i}>{n.bar ? `${describeBar(n.bar)}: ${n.message}` : n.message}</li>
               ))}
             </ul>
