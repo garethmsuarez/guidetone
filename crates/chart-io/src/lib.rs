@@ -1,4 +1,4 @@
-//! Import/export: iReal Pro, ChordPro, MusicXML.
+//! Import/export: iReal Pro and ChordPro (MusicXML to come).
 //!
 //! Each format is an [`Importer`], an [`Exporter`] or both. An import never fails as a
 //! whole because of a chord or bar it can't read: those become [`Note`]s in the song's
@@ -8,12 +8,16 @@
 //! Pure and wasm-clean: ids come from the caller ([`Ids`]), since this crate does no
 //! randomness.
 
+pub mod chordpro;
 pub mod ireal;
+
+mod sections;
 
 use guidetone_chart_model::{ChordId, Song};
 use serde::Serialize;
 use thiserror::Error;
 
+pub use chordpro::ChordPro;
 pub use ireal::IReal;
 
 /// Version of this crate, from `Cargo.toml`.
@@ -106,7 +110,10 @@ pub struct FailedSong {
 pub enum ImportError {
     #[error("this isn't {format} data")]
     NotThisFormat { format: &'static str },
-    #[error("this isn't a format Guidetone can import (it reads iReal Pro links and playlists)")]
+    #[error(
+        "this isn't a format Guidetone can import (it reads iReal Pro links and playlists, \
+         and ChordPro)"
+    )]
     Unrecognized,
 }
 
@@ -145,6 +152,9 @@ pub(crate) fn chord_notes(song: &Song) -> Vec<Note> {
 fn index_u32(i: usize) -> u32 {
     u32::try_from(i).unwrap_or(u32::MAX)
 }
+
+#[cfg(test)]
+mod test_support;
 
 #[cfg(test)]
 pub(crate) mod test_ids {

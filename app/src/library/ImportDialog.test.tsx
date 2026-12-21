@@ -49,8 +49,8 @@ function setup(existing: string[] = []) {
 }
 
 async function pasteLink(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByRole("textbox", { name: "iReal Pro link" }), "irealb://x");
-  await user.click(screen.getByRole("button", { name: "Read link" }));
+  await user.type(screen.getByRole("textbox", { name: "Link or ChordPro text" }), "irealb://x");
+  await user.click(screen.getByRole("button", { name: "Read" }));
 }
 
 describe("ImportDialog", () => {

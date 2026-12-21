@@ -1,0 +1,23 @@
+# Quick Changes (../quick-changes.chart) as a ChordPro 6 chord grid, written the way a
+# person might: a label before the first bar line, a comment after the last.
+{title: Quick Changes}
+{key: Bb}
+{tempo: 240}
+{time: 4/4}
+{meta: style Up Tempo Swing}
+
+{start_of_grid label="A"}
+A  |: Bbmaj7 . G7 . | Cm7 . F7 . | Dm7 . G7 . | Cm7 . F7 . |
+   | Fm7 . Bb7 . | Ebmaj7 . Ab7 . |1 Dm7 . G7 . | Cm7 . F7 . :|
+   |2 Cm7 . F7 . | Bb6 . . . |.   to the bridge
+{end_of_grid}
+
+{start_of_grid label="Bridge"}
+| D7 . . . | % | G7 . . . | % |
+| C7 . . . | % | F7 . . . | % |
+{end_of_grid}
+
+{start_of_grid label="A"}
+| Bbmaj7 . G7 . | Cm7 . F7 . | Dm7 . G7 . | Cm7 . F7 . |
+| Fm7 . Bb7 . | Ebmaj7 . Ab7 . | Cm7 . F7 . | Bb6 . . . |.
+{end_of_grid}

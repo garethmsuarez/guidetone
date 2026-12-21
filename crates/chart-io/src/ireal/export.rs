@@ -22,6 +22,7 @@ use guidetone_chart_model::{Bar, Song, TimeSignature};
 use guidetone_theory_core::{ChordSymbol, Key, Mode};
 
 use super::obfuscation::{self, PREFIX};
+use crate::sections::{self, Block};
 use crate::{BarPlace, Export, Note};
 
 /// The song as an `irealb://` link.
@@ -117,86 +118,72 @@ fn chart(song: &Song, notes: &mut Vec<Note>) -> String {
             song.meta.time_signature
         ))),
     }
-    let mut passes: std::collections::BTreeMap<&str, usize> = Default::default();
-    let mut i = 0;
-    let mut first = true;
-    while i < song.form.len() {
-        let key = song.form[i].as_str();
-        let Some(section) = song.sections.get(key) else {
-            i += 1;
-            continue;
-        };
-        let run = song.form[i..].iter().take_while(|k| *k == key).count();
-        let pass = passes.entry(key).or_default();
-        let endings = section.endings.len();
+    let mut unmarked: Vec<&str> = Vec::new();
+    // Only a marked section can come back as a repeat: an unmarked one joins the
+    // section before it when read again.
+    let blocks = sections::blocks(song, |key, section| mark(key, &section.label).is_some());
+    for (b, block) in blocks.into_iter().enumerate() {
+        let (Block::Endings { key, section }
+        | Block::Twice { key, section }
+        | Block::Once { key, section, .. }) = block;
         let mark = mark(key, &section.label);
-        if mark.is_none() {
+        if mark.is_none() && !unmarked.contains(&key) {
+            unmarked.push(key);
             notes.push(song_note(format!(
                 "iReal Pro has no rehearsal mark for section “{}”; its name is written as \
                  text.",
                 section.label
             )));
         }
-        let mut open = |out: &mut String, repeat: bool| {
-            if !first {
-                out.push(' ');
+        if b > 0 {
+            out.push(' ');
+        }
+        match mark {
+            Some(m) => {
+                out.push('*');
+                out.push(m);
             }
-            first = false;
-            match mark {
-                Some(m) => {
-                    out.push('*');
-                    out.push(m);
-                }
-                None => out.push_str(&format!("<{}>", section.label)),
-            }
-            out.push(if repeat { '{' } else { '[' });
-        };
+            None => out.push_str(&format!("<{}>", section.label)),
+        }
         let place = |ending: Option<usize>, index: usize| BarPlace {
             section: key.to_owned(),
             ending: ending.map(crate::index_u32),
             index: crate::index_u32(index),
         };
         let mut writer = Bars::default();
-        // Only a marked section can come back as a repeat: an unmarked one joins the
-        // section before it when read again.
-        let (plays, written) = if mark.is_some() && *pass == 0 && endings >= 2 && run >= endings {
-            open(&mut out, true);
-            let body: Vec<_> = section.bars.iter().enumerate().collect();
-            writer.write(&mut out, &body, None, &place, notes);
-            for (n, ending) in section.endings.iter().enumerate() {
-                if n == 0 {
-                    out.push('|');
+        let body: Vec<_> = section.bars.iter().enumerate().collect();
+        let endings = section.endings.len();
+        match block {
+            Block::Endings { .. } => {
+                out.push('{');
+                writer.write(&mut out, &body, None, &place, notes);
+                for (n, ending) in section.endings.iter().enumerate() {
+                    if n == 0 {
+                        out.push('|');
+                    }
+                    out.push_str(&format!("N{}", n + 1));
+                    writer.last = None;
+                    let bars: Vec<_> = ending.bars.iter().enumerate().collect();
+                    writer.write(&mut out, &bars, Some(n), &place, notes);
+                    out.push(if n + 1 < endings { '}' } else { ']' });
                 }
-                out.push_str(&format!("N{}", n + 1));
-                writer.last = None;
-                let bars: Vec<_> = ending.bars.iter().enumerate().collect();
-                writer.write(&mut out, &bars, Some(n), &place, notes);
-                out.push(if n + 1 < endings { '}' } else { ']' });
             }
-            (endings, true)
-        } else if mark.is_some() && endings == 0 && run >= 2 {
-            open(&mut out, true);
-            let body: Vec<_> = section.bars.iter().enumerate().collect();
-            writer.write(&mut out, &body, None, &place, notes);
-            out.push('}');
-            (2, true)
-        } else {
-            (1, false)
-        };
-        if !written {
-            open(&mut out, false);
-            let body: Vec<_> = section.bars.iter().enumerate().collect();
-            writer.write(&mut out, &body, None, &place, notes);
-            if endings > 0 {
-                out.push('|');
-                let n = (*pass).min(endings - 1);
-                let bars: Vec<_> = section.endings[n].bars.iter().enumerate().collect();
-                writer.write(&mut out, &bars, Some(n), &place, notes);
+            Block::Twice { .. } => {
+                out.push('{');
+                writer.write(&mut out, &body, None, &place, notes);
+                out.push('}');
             }
-            out.push(']');
+            Block::Once { ending, .. } => {
+                out.push('[');
+                writer.write(&mut out, &body, None, &place, notes);
+                if let Some(n) = ending {
+                    out.push('|');
+                    let bars: Vec<_> = section.endings[n].bars.iter().enumerate().collect();
+                    writer.write(&mut out, &bars, Some(n), &place, notes);
+                }
+                out.push(']');
+            }
         }
-        *pass += plays;
-        i += plays;
     }
     if out.ends_with(']') {
         out.pop();

@@ -1045,6 +1045,12 @@ button.link {
   resize: vertical;
 }
 
+.export-format {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
 .export-actions {
   display: flex;
   align-items: baseline;

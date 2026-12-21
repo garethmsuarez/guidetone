@@ -88,6 +88,30 @@ impl Exporter for IReal {
     }
 }
 
+/// A page holding iReal Pro links, like the app's own HTML export: opening a link on a
+/// device with iReal Pro adds the song. Each entry is (link, text shown).
+pub fn html_page(title: &str, links: &[(String, String)]) -> String {
+    let escape = |s: &str| {
+        s.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+            .replace('"', "&quot;")
+    };
+    let mut out = format!(
+        "<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\"/>\n<title>{}</title>\n</head>\n<body>\n",
+        escape(title)
+    );
+    for (link, text) in links {
+        out.push_str(&format!(
+            "<p><a href=\"{}\">{}</a></p>\n",
+            escape(link),
+            escape(text)
+        ));
+    }
+    out.push_str("</body>\n</html>\n");
+    out
+}
+
 /// Every iReal link in `input`, as (is `irealb://`, text after the scheme).
 fn links(input: &str) -> Vec<(bool, &str)> {
     let mut out = Vec::new();

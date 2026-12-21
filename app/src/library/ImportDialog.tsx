@@ -1,4 +1,4 @@
-// Importing songs from iReal Pro: read a file or a pasted link, preview every song with
+// Importing songs from iReal Pro or ChordPro: read a file, or a pasted link or text, preview every song with
 // its report (chords that couldn't be read, what was left out), choose which to keep,
 // then save them as new files, by default in a folder named after the playlist.
 import { useState, type ReactNode } from "react";
@@ -78,7 +78,7 @@ export function ImportDialog({ existingTitles, onClose, onImported }: Props) {
     case "source":
       body = (
         <>
-          <p>Import from an iReal Pro playlist (Share → HTML) or an irealb:// link.</p>
+          <p>Import an iReal Pro playlist (Share → HTML) or irealb:// link, or a ChordPro file.</p>
           <button type="button" onClick={() => void chooseFile()}>
             Choose file…
           </button>
@@ -86,12 +86,12 @@ export function ImportDialog({ existingTitles, onClose, onImported }: Props) {
             className="import-link"
             onSubmit={(e) => {
               e.preventDefault();
-              void read(link, "pasted link");
+              void read(link, "Pasted");
             }}
           >
             <textarea
-              aria-label="iReal Pro link"
-              placeholder="or paste an irealb:// link"
+              aria-label="Link or ChordPro text"
+              placeholder="or paste an irealb:// link or ChordPro text"
               rows={3}
               value={link}
               onChange={(e) => {
@@ -99,7 +99,7 @@ export function ImportDialog({ existingTitles, onClose, onImported }: Props) {
               }}
             />
             <button type="submit" disabled={!link.trim()}>
-              Read link
+              Read
             </button>
           </form>
           {stage.error && <p role="alert">{stage.error}</p>}

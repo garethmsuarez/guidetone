@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use guidetone_chart_io::{IReal, Ids, Import, ImportError, Importer};
+use guidetone_chart_io::{ChordPro, IReal, Ids, Import, ImportError, Importer};
 use guidetone_chart_model::ChordId;
 
 /// Fresh ids: UUID v4 songs, random chord ids never repeated within one import.
@@ -29,9 +29,10 @@ impl Ids for RandomIds {
     }
 }
 
-/// Every format we can import from, tried in order.
-fn importers() -> [&'static dyn Importer; 1] {
-    [&IReal]
+/// Every format we can import from, tried in order (an iReal link inside other text
+/// wins).
+fn importers() -> [&'static dyn Importer; 2] {
+    [&IReal, &ChordPro]
 }
 
 /// Reads `input` (a pasted link or a file's text) with the first importer that
@@ -66,6 +67,17 @@ mod tests {
             }
             assert_eq!(imported.song.validate(), []);
         }
+    }
+
+    #[test]
+    fn reads_chordpro() {
+        let text = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../fixtures/chordpro/quick-changes.cho"
+        ))
+        .unwrap();
+        let import = read_import(&text).unwrap();
+        assert_eq!(import.songs[0].song.meta.title, "Quick Changes");
     }
 
     #[test]

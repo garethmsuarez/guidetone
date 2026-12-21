@@ -17,11 +17,11 @@ folder, and paste the prompts below one phase at a time. Review and commit after
 | 5 Editor + rendering | ✅ Done (store, shell, chart rendering, editing, text mode) | `81392f6`, `8cf1012`, `567e422`, `7a72af1` |
 | 6 Voicings + fingerings | ✅ Done | `598fe81`, `87ad83f`, `fd7dffb`, `406a71d` |
 | 7 Analysis + suggestions | ✅ Done (4 steps) | `70ddf59`, `8c1ca42`, `e180413`, `865b7ec`, `cc8fbbf` |
-| 8 Import + export | 🟨 In progress (steps 1–3 of 6 done) | `86bdfc8`, `ab47041`, (this step) |
+| 8 Import + export | 🟨 In progress (steps 1–4 of 6 done) | `86bdfc8`, `ab47041`, `6a4d768`, (this step) |
 | 9 | ⬜ Not started | n/a |
 
 **Next up:** check a real iReal Pro playlist import (Phase 8 "done when"), then phase 8
-step 4, ChordPro. Each phase below has a
+step 5, MusicXML (ask about an XML crate first). Each phase below has a
 **Status** note listing what's done, what differs from the prompt, and what's missing.
 
 ### Decisions made along the way
@@ -732,7 +732,7 @@ Step 4, the overlay and next chord:
 
 **Done when:** a real iReal Pro playlist imports into the library with a per-song report.
 
-**Status: 🟨 In progress (steps 1–3 done; real-playlist check pending).**
+**Status: 🟨 In progress (steps 1–4 done; real-playlist check pending).**
 
 Steps:
 1. iReal Pro import in `chart-io`: links, HTML playlists, obfuscation, sections,
@@ -741,7 +741,7 @@ Steps:
    and a whole playlist into the library, with the per-song report. Check it with a real
    iReal Pro export. ✅ (real-playlist check pending)
 3. iReal Pro export: a song as an `irealb://` link, round-tripping with step 1. ✅
-4. ChordPro import and export.
+4. ChordPro import and export. ✅
 5. MusicXML export and import (needs an XML crate: ask first).
 6. PDF export through the webview's print, with a print stylesheet.
 
@@ -863,6 +863,54 @@ Step 3, iReal Pro export (`crates/chart-io/src/ireal/export.rs`):
     stands, unsaved edits included). Copy link uses the clipboard, and says so if it
     can't. The notes are listed with their bars.
 - **Not checked:** opening an exported link in iReal Pro itself.
+
+Step 4, ChordPro (`crates/chart-io/src/chordpro/`), plus shared pieces:
+- **Shared** (`sections.rs`): what iReal did privately now serves both formats.
+  - `build` reads bars (named, with repeat signs and ending numbers) into sections and
+    a form.
+  - `blocks` plans how the form is written: `Endings`, `Twice` or `Once`. Both
+    exporters use it.
+  - `beats` shares a bar's beats out by cells.
+  - A `Name` is a key plus a label (`Verse 1` → key `Verse1`). Sections are reused by
+    matching base keys.
+- **Reading** (`read.rs`):
+  - Directives: title, composer, key (`Gm` → G minor), tempo, time, `meta: style` and
+    `meta: tag`.
+  - Sections: `start_of_…`/`end_of_…` and the short forms, with a label from the
+    value or `label="…"`.
+  - `{chorus}` plays the last chorus again, and `{new_song}`/`{ns}` splits songs. Tab
+    and other non-chord blocks are skipped.
+  - **Grids:** `|`, `||`, `|.`, `|:`, `:|`, `:|:`, `|1`, `:|2`, `|2>`. Cells: `.`/`/`
+    hold, `%` and `%%` repeat, `C~G` is two chords in a cell. Labels before the first
+    bar line and comments after the last are skipped.
+  - **Lyric lines:** with `|` outside brackets, the chords between two bar lines share
+    a bar; otherwise each chord gets a bar, a guess that is reported. `[*…]` is an
+    annotation and `[N.C.]` an empty bar.
+  - Paragraphs outside sections are sections named A. The lyrics themselves are
+    dropped: a chord chart has nowhere to keep them.
+- **Writing** (`write.rs`):
+  - Directives, then one `{start_of_grid label="…"}` per block, four bars a line.
+  - Cells are chord-then-dots per beat, `%` for a repeated bar and dots for an empty
+    one.
+  - `|:` … `|1` … `:|` `|2` … for endings, and `|:` … `:|` for twice. A bar line at a
+    line break is split: its end-repeat part ends the line, and its start-repeat and
+    ending number open the next.
+- **Fixtures** (`fixtures/chordpro/`): Quick Changes as a grid (repeat, endings, `%`, a
+  label and a trailing comment), and Tuesday Blues as a lyric sheet with bar lines.
+  The words are made up. Both read back to the `.chart` fixtures' played bars.
+- **Round trip:** every fixture, and a proptest of random songs, which also passed
+  with 20,000 cases (as did iReal's).
+- **App:**
+  - Import also reads ChordPro, from `.cho/.chordpro/.chopro/.crd/.pro` files or
+    pasted text.
+  - Export has a format choice, iReal Pro or ChordPro, with Copy and Save…:
+    `export_song(song, format)` and `save_export(song, format)`. The latter asks
+    where to save and writes atomically. iReal saves as an HTML page holding the link
+    (`ireal::html_page`), the shape of iReal's own export, which also imports back.
+    ChordPro saves as `.cho`.
+  - `export_ireal` is replaced by `export_song`.
+- **Not checked:** a ChordPro app reading our grids, and the save dialog in the running
+  app.
 
 ---
 
