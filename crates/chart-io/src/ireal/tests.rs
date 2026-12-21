@@ -267,3 +267,205 @@ fn not_ireal() {
     assert_eq!(import.songs, []);
     assert_eq!(import.failed[0].message, "no chart found");
 }
+
+/// Exports `song` and reads it back.
+fn round_trip(song: &Song) -> (crate::Export, ImportedSong) {
+    use crate::Exporter;
+    let export = IReal.export(song);
+    let mut import = import(&export.text);
+    assert_eq!(import.failed, [], "{}", export.text);
+    assert_eq!(import.songs.len(), 1);
+    (export, import.songs.remove(0))
+}
+
+#[test]
+fn fixtures_round_trip() {
+    let names = [
+        "autumn-leaves",
+        "harbor-lights",
+        "lantern-waltz",
+        "quick-changes",
+        "tuesday-blues",
+        "two-roads",
+    ];
+    for name in names {
+        let song = chart_fixture(name);
+        let (export, back) = round_trip(&song);
+        assert_eq!(export.notes, [], "{name}");
+        assert_eq!(back.notes, [], "{name}");
+        let (a, b) = (&song.meta, &back.song.meta);
+        assert_eq!(
+            (
+                &b.title,
+                &b.composer,
+                &b.key,
+                &b.style,
+                b.tempo,
+                &b.time_signature
+            ),
+            (
+                &a.title,
+                &a.composer,
+                &a.key,
+                &a.style,
+                a.tempo,
+                &a.time_signature
+            ),
+            "{name}"
+        );
+        assert_eq!(played(&back.song), played(&song), "{name}");
+        assert_eq!(
+            shape(&back.song),
+            shape(&song),
+            "{name}: {:?}",
+            back.song.form
+        );
+        assert_eq!(back.song.sections.len(), song.sections.len(), "{name}");
+    }
+}
+
+#[test]
+fn export_writes_repeats_and_endings_like_ireal() {
+    use crate::Exporter;
+    let song = chart_fixture("quick-changes");
+    let text = IReal.export(&song).text;
+    let decoded = percent_decode(text.strip_prefix("irealb://").unwrap());
+    let fields: Vec<&str> = decoded.split('=').collect();
+    assert_eq!(
+        &fields[..6],
+        [
+            "Quick Changes",
+            "Composer Unknown",
+            "",
+            "Up Tempo Swing",
+            "Bb",
+            ""
+        ]
+    );
+    assert_eq!(fields[8], "240");
+    let chart = obfuscation::unscramble(&fields[6][obfuscation::PREFIX.len()..]);
+    assert_eq!(
+        chart,
+        "T44*A{Bb^7 G7 |C-7 F7 |D-7 G7 |C-7 F7 |F-7 Bb7 |Eb^7 Ab7 |N1D-7 G7 |C-7 F7 }\
+         N2C-7 F7 |Bb6   ] *B[D7   | x  |G7   | x  |C7   | x  |F7   | x  ] \
+         *A[Bb^7 G7 |C-7 F7 |D-7 G7 |C-7 F7 |F-7 Bb7 |Eb^7 Ab7 |C-7 F7 |Bb6   Z"
+    );
+}
+
+#[test]
+fn export_reports_what_it_cant_write() {
+    use crate::Exporter;
+    let mut n = 0;
+    let song = Song::from_chart_text(
+        "title: Odd\nkey: Q lydian\ntime: 11/8\nform: A E\n\n[A]\n| C(b5)(11) |\n\n[E: Coda]\n| H7(11) |\n",
+        "odd",
+        || {
+            n += 1;
+            ChordId::new(format!("c{n:07}"))
+        },
+    )
+    .unwrap();
+    let export = IReal.export(&song);
+    let messages: Vec<String> = export.notes.iter().map(|n| n.message.clone()).collect();
+    assert_eq!(
+        messages,
+        [
+            "The key “Q lydian” can’t be written for iReal Pro; it is set to C.",
+            "iReal Pro has no 11/8 time signature; the chart is written without one.",
+            "iReal Pro has no way to write “b5” in “C(b5)”; it is written as C.",
+            "iReal Pro has no rehearsal mark for section “Coda”; its name is written as text.",
+            "“H7” can’t be read, so it is written as it stands.",
+        ]
+    );
+    assert_eq!(
+        export.notes[2].bar,
+        Some(BarPlace {
+            section: "A".into(),
+            ending: None,
+            index: 0
+        })
+    );
+}
+
+mod round_trip_props {
+    use super::*;
+    use guidetone_chart_model::{Bar, ChordEvent, Ending, Section};
+    use proptest::prelude::*;
+
+    const SYMBOLS: [&str; 12] = [
+        "Cmaj7", "Dm7", "G7", "Bbm7b5", "Ebdim7", "F#7alt", "Ab6/9", "E7sus4", "Am", "Db13#11",
+        "Gm(maj7)", "Bb7/D",
+    ];
+
+    fn bar() -> impl Strategy<Value = Vec<(usize, u32)>> {
+        prop_oneof![
+            1 => Just(vec![]),
+            4 => (0..SYMBOLS.len()).prop_map(|s| vec![(s, 4)]),
+            3 => (0..SYMBOLS.len(), 0..SYMBOLS.len()).prop_map(|(a, b)| vec![(a, 2), (b, 2)]),
+            1 => (0..SYMBOLS.len(), 0..SYMBOLS.len(), 0..SYMBOLS.len())
+                .prop_map(|(a, b, c)| vec![(a, 2), (b, 1), (c, 1)]),
+        ]
+    }
+
+    fn bars(n: std::ops::Range<usize>) -> impl Strategy<Value = Vec<Vec<(usize, u32)>>> {
+        prop::collection::vec(bar(), n)
+    }
+
+    /// Sections A–C (some with two or three endings) and a form over them.
+    fn song() -> impl Strategy<Value = Song> {
+        let section = (bars(1..6), prop_oneof![Just(0usize), Just(2), Just(3)])
+            .prop_flat_map(|(body, n)| (Just(body), prop::collection::vec(bars(1..3), n)));
+        (
+            prop::collection::vec(section, 1..4),
+            prop::collection::vec(0..3usize, 1..7),
+        )
+            .prop_map(|(sections, form)| {
+                let mut id = 0;
+                let mut make = |b: Vec<(usize, u32)>| Bar {
+                    chords: b
+                        .into_iter()
+                        .map(|(s, beats)| {
+                            id += 1;
+                            ChordEvent::new(ChordId::new(format!("c{id:07}")), SYMBOLS[s], beats)
+                        })
+                        .collect(),
+                    ..Bar::default()
+                };
+                let mut song = Song::new("random");
+                song.meta.title = "Random".into();
+                let keys = ["A", "B", "C"];
+                for (k, (body, endings)) in sections.into_iter().enumerate() {
+                    song.sections.insert(
+                        keys[k].into(),
+                        Section {
+                            label: keys[k].into(),
+                            bars: body.into_iter().map(&mut make).collect(),
+                            endings: endings
+                                .into_iter()
+                                .map(|e| Ending {
+                                    bars: e.into_iter().map(&mut make).collect(),
+                                    ..Ending::default()
+                                })
+                                .collect(),
+                            ..Section::default()
+                        },
+                    );
+                }
+                let count = song.sections.len();
+                song.form = form
+                    .into_iter()
+                    .map(|i| keys[i % count].to_owned())
+                    .collect();
+                song
+            })
+    }
+
+    proptest! {
+        #[test]
+        fn exported_songs_play_the_same_when_read_back(song in song()) {
+            let (export, back) = round_trip(&song);
+            prop_assert_eq!(&export.notes, &[]);
+            prop_assert_eq!(played(&back.song), played(&song), "{}", export.text);
+        }
+    }
+}

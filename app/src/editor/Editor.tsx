@@ -5,6 +5,7 @@ import { VoicingPanel } from "../voicing/VoicingPanel";
 import { useDocument, isDirty } from "../document/store";
 import { ChartView } from "../chart/ChartView";
 import type { Issue } from "../model";
+import { ExportPanel } from "./ExportPanel";
 import { MetadataPanel } from "./MetadataPanel";
 import { StructurePanel } from "./StructurePanel";
 import { TextView } from "./TextView";
@@ -30,6 +31,7 @@ export function Editor({ status, onSave, onDelete }: Props) {
   const redo = useDocument((s) => s.redo);
   const [mode, setMode] = useState<"chart" | "text">("chart");
   const [selectedBar, setSelectedBar] = useState<BarRef | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   if (!doc) {
     return (
@@ -67,10 +69,27 @@ export function Editor({ status, onSave, onDelete }: Props) {
         <button type="button" onClick={onSave} disabled={!dirty} title="Save (Ctrl/Cmd+S)">
           Save
         </button>
+        <button
+          type="button"
+          aria-expanded={exporting}
+          onClick={() => {
+            setExporting((e) => !e);
+          }}
+        >
+          Export…
+        </button>
         <button type="button" className="danger" onClick={onDelete}>
           Delete…
         </button>
       </div>
+      {exporting && (
+        <ExportPanel
+          song={song}
+          onClose={() => {
+            setExporting(false);
+          }}
+        />
+      )}
 
       {status.kind === "error" && <p role="alert">{status.message}</p>}
       {issues.length > 0 && (

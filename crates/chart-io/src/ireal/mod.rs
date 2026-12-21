@@ -12,23 +12,30 @@
 //! Conventions iReal uses that we undo: composers are "Last First" (`Kosma Joseph`;
 //! two words are swapped back), titles put a leading article last (`Girl From Ipanema,
 //! The`), and keys are `C` or `A-` (minor). How the chart becomes bars and sections:
-//! [`chart`] and [`structure`].
+//! [`chart`] and [`structure`]. Exporting writes the same format back ([`export`]).
 
 pub mod obfuscation;
 
 mod chart;
+mod export;
 mod structure;
 mod symbol;
 
 use guidetone_chart_model::Song;
 
-use crate::{FailedSong, Ids, Import, ImportError, ImportedSong, Importer, Note, chord_notes};
+use crate::{
+    Export, Exporter, FailedSong, Ids, Import, ImportError, ImportedSong, Importer, Note,
+    chord_notes,
+};
 
 /// The iReal Pro importer.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct IReal;
 
 const SCHEMES: [&str; 2] = ["irealb://", "irealbook://"];
+
+/// What iReal Pro writes when a song has no composer.
+const NO_COMPOSER: &str = "Composer Unknown";
 
 impl Importer for IReal {
     fn name(&self) -> &'static str {
@@ -43,7 +50,7 @@ impl Importer for IReal {
         let links = links(input);
         if links.is_empty() {
             return Err(ImportError::NotThisFormat {
-                format: self.name(),
+                format: Importer::name(self),
             });
         }
         let mut import = Import {
@@ -68,6 +75,16 @@ impl Importer for IReal {
             }
         }
         Ok(import)
+    }
+}
+
+impl Exporter for IReal {
+    fn name(&self) -> &'static str {
+        "iReal Pro"
+    }
+
+    fn export(&self, song: &Song) -> Export {
+        export::link(song)
     }
 }
 
@@ -197,8 +214,12 @@ fn fix_title(t: &str) -> String {
     t.to_owned()
 }
 
-/// `Kosma Joseph` → `Joseph Kosma`. Anything but two words is left as written.
+/// `Kosma Joseph` → `Joseph Kosma`. Anything but two words is left as written;
+/// `Composer Unknown` is no composer.
 fn composer_name(c: &str) -> String {
+    if c.trim() == NO_COMPOSER {
+        return String::new();
+    }
     let words: Vec<&str> = c.split_whitespace().collect();
     match words[..] {
         [last, first] => format!("{first} {last}"),

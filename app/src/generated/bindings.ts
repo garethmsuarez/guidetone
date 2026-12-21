@@ -94,6 +94,8 @@ export const commands = {
 	 * A song that fails doesn't stop the rest.
 	 */
 	importSongs: (songs: Song_Deserialize[], folder: string | null, options?: InvokeOptions) => typedError<ImportedFile_Serialize[], CommandError>(__TAURI_INVOKE("import_songs", { songs, folder }, options)),
+	/** The song as an iReal Pro `irealb://` link, with notes on anything iReal can't hold. */
+	exportIreal: (song: Song_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<Export_Serialize>("export_ireal", { song }, options),
 };
 
 /** Events */
@@ -389,6 +391,21 @@ export type Ending_Deserialize = {
 
 export type Ending_Serialize = {
 	bars: Bar_Serialize[],
+};
+
+/**  An exported song: its text, and anything the format couldn't carry. */
+export type Export = Export_Serialize | Export_Deserialize;
+
+/**  An exported song: its text, and anything the format couldn't carry. */
+export type Export_Deserialize = {
+	text: string,
+	notes: Note_Deserialize[],
+};
+
+/**  An exported song: its text, and anything the format couldn't carry. */
+export type Export_Serialize = {
+	text: string,
+	notes: Note_Serialize[],
 };
 
 /**

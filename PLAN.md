@@ -17,11 +17,11 @@ folder, and paste the prompts below one phase at a time. Review and commit after
 | 5 Editor + rendering | ✅ Done (store, shell, chart rendering, editing, text mode) | `81392f6`, `8cf1012`, `567e422`, `7a72af1` |
 | 6 Voicings + fingerings | ✅ Done | `598fe81`, `87ad83f`, `fd7dffb`, `406a71d` |
 | 7 Analysis + suggestions | ✅ Done (4 steps) | `70ddf59`, `8c1ca42`, `e180413`, `865b7ec`, `cc8fbbf` |
-| 8 Import + export | 🟨 In progress (steps 1–2 of 6 done) | `86bdfc8`, (this step) |
+| 8 Import + export | 🟨 In progress (steps 1–3 of 6 done) | `86bdfc8`, `ab47041`, (this step) |
 | 9 | ⬜ Not started | n/a |
 
 **Next up:** check a real iReal Pro playlist import (Phase 8 "done when"), then phase 8
-step 3, iReal Pro export. Each phase below has a
+step 4, ChordPro. Each phase below has a
 **Status** note listing what's done, what differs from the prompt, and what's missing.
 
 ### Decisions made along the way
@@ -732,7 +732,7 @@ Step 4, the overlay and next chord:
 
 **Done when:** a real iReal Pro playlist imports into the library with a per-song report.
 
-**Status: 🟨 In progress (steps 1–2 done; real-playlist check pending).**
+**Status: 🟨 In progress (steps 1–3 done; real-playlist check pending).**
 
 Steps:
 1. iReal Pro import in `chart-io`: links, HTML playlists, obfuscation, sections,
@@ -740,7 +740,7 @@ Steps:
 2. Importing in the app: Tauri commands and an Import panel for a file, a pasted link,
    and a whole playlist into the library, with the per-song report. Check it with a real
    iReal Pro export. ✅ (real-playlist check pending)
-3. iReal Pro export: a song as an `irealb://` link, round-tripping with step 1.
+3. iReal Pro export: a song as an `irealb://` link, round-tripping with step 1. ✅
 4. ChordPro import and export.
 5. MusicXML export and import (needs an XML crate: ask first).
 6. PDF export through the webview's print, with a print stylesheet.
@@ -827,6 +827,42 @@ Step 2, importing in the app:
   import is a sidebar button for now. A real menu bar fits Phase 9.
 - **Not done yet:** the done-when check with a real iReal Pro playlist, and a look at
   the panel in the running app.
+
+Step 3, iReal Pro export (`crates/chart-io/src/ireal/export.rs`):
+- **`Exporter` trait** (`name`, `export`). An `Export` is the text plus `notes`, using
+  the same `Note` type as imports.
+- **Fields:**
+  - The title moves a leading article last; an empty title becomes "Untitled".
+  - The composer becomes "Last First", or "Composer Unknown" if empty (the importer
+    reads that back as no composer). An empty field would put `===`, the song
+    separator, into the song.
+  - Style defaults to Medium Swing. The key becomes `G-`/`Bb`; a key that doesn't
+    read becomes C, reported. Then the tempo.
+- **Chart:** sections are written in form order with rehearsal marks.
+  - Marks come from the label or key: `*A`–`*D` (a letter and digits, so A2 is `*A`),
+    `*i` for an intro, `*V` for a verse. Any other section gets its label as staff
+    text, and is reported.
+  - A run of plays equal to the section's ending count becomes `{ … |N1 … } N2 … ]`,
+    and two plays without endings become `{ … }`. Every other play is written out,
+    with that pass's ending.
+  - In a bar, a chord takes as many cells as beats, with `,` after a one-beat chord.
+    A bar the same as the one before is `x` (but not first in an ending), and an empty
+    bar is `n` (N.C.). Then the abbreviations, the scramble and percent-encoding.
+- **Chords** are rebuilt from `ChordSymbol::parts()` in iReal's code: `-`, `o`, `h`,
+  `+`, `^`, `69`, alterations, `alt`, `sus`, `add`, `/bass`.
+  - A plain triad with `#5` becomes `+`; minor with `b13` becomes `-b6`.
+  - Other alterations on a triad, and omitted tones, are left out and reported.
+  - Unparseable symbols are written as they stand, and reported.
+- **Round trip:** every `.chart` fixture exports and reads back with the same meta,
+  form shape, section count and played bars, with no notes. A proptest of random
+  songs (sections with 0, 2 or 3 endings, random forms) reads back to the same played
+  bars; it also passed with 20,000 cases.
+- **App:**
+  - `export_ireal(song)` command.
+  - "Export…" in the editor toolbar opens a panel with the link (the song as it
+    stands, unsaved edits included). Copy link uses the clipboard, and says so if it
+    can't. The notes are listed with their bars.
+- **Not checked:** opening an exported link in iReal Pro itself.
 
 ---
 
